@@ -1,6 +1,8 @@
 import Peer from 'peerjs';
 
-// Host-Authoritative WebRTC Party Manager (Reliable Channels + Synced World & Timer!)
+// Host-Authoritative WebRTC Online Lobbies & Private Parties (PeerJS)
+export const PUBLIC_LOBBIES = ['PUB1', 'PUB2', 'PUB3', 'PUB4'];
+
 export class PartyManager {
   constructor(callbacks) {
     this.cb = callbacks; // { onStatus, onPeerPose, onWorldSnapshot, onStartMatch, onPlayers }
@@ -31,24 +33,35 @@ export class PartyManager {
     this.cb.onPlayers?.([]);
   }
 
-  createParty(name = 'Host') {
+  createParty(name = 'Host', forcedCode = null) {
     this.leave();
     this.isHost = true;
     this.myName = name || 'Host';
     this.myTeam = 'blue';
-    this.roomCode = this._genCode();
-    const peerId = `eurobot27-v4-${this.roomCode}`;
-    this.cb.onStatus?.(`Creating party ${this.roomCode}...`);
+    this.roomCode = forcedCode || this._genCode();
+    const peerId = `eurobot27-v5-${this.roomCode}`;
+    this.cb.onStatus?.(`Opening lobby ${this.roomCode}...`);
 
     this.peer = new Peer(peerId, { debug: 0 });
     this.peer.on('open', () => {
       this.players = [{ id: peerId, name: this.myName, team: 'blue' }];
-      this.cb.onStatus?.(`Party ${this.roomCode} LIVE (Host • Blue)`);
+      this.cb.onStatus?.(`Lobby ${this.roomCode} OPEN (Host • Blue)`);
       this.cb.onPlayers?.(this.players);
     });
     this.peer.on('connection', (conn) => this._wireConn(conn));
-    this.peer.on('error', (err) => this.cb.onStatus?.(`Party error: ${err.type || err.message}`));
+    this.peer.on('error', (err) => {
+      // If a public lobby ID is already taken, automatically join it as Guest!
+      if (forcedCode && err.type === 'unavailable-id') {
+        this.joinParty(forcedCode, 'Challenger');
+      } else {
+        this.cb.onStatus?.(`Lobby error: ${err.type || err.message}`);
+      }
+    });
     return this.roomCode;
+  }
+
+  joinOrHostPublic(slotCode, name = 'Player') {
+    return this.createParty(name, slotCode);
   }
 
   joinParty(code, name = 'Guest') {
@@ -59,16 +72,16 @@ export class PartyManager {
     this.myName = name || 'Guest';
     this.myTeam = 'yellow';
     this.roomCode = clean;
-    this.cb.onStatus?.(`Joining party ${clean}...`);
+    this.cb.onStatus?.(`Joining lobby ${clean}...`);
 
     this.peer = new Peer(undefined, { debug: 0 });
     this.peer.on('open', () => {
-      const hostId = `eurobot27-v4-${clean}`;
+      const hostId = `eurobot27-v5-${clean}`;
       const conn = this.peer.connect(hostId, { reliable: true });
       this._wireConn(conn);
       conn.on('open', () => {
         conn.send({ type: 'hello', name: this.myName, team: 'yellow' });
-        this.cb.onStatus?.(`Connected to Party ${clean} (Guest • Yellow)`);
+        this.cb.onStatus?.(`Joined Lobby ${clean} (Guest • Yellow)`);
       });
     });
     this.peer.on('error', (err) => this.cb.onStatus?.(`Join failed: ${err.type || err.message}`));
@@ -106,9 +119,7 @@ export class PartyManager {
 
   broadcast(data, exceptPeer = null) {
     for (const [id, c] of this.conns.entries()) {
-      if (id !== exceptPeer && c.open) {
-        try { c.send(data); } catch {}
-      }
+      if (id !== exceptPeer && c.open) { try { c.send(data); } catch {} }
     }
   }
 

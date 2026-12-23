@@ -3,49 +3,50 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Eurobot Junior 2027 — The Legend of Camelot (v4.0)</title>
-<style>:root{--bg:#080b11;--panel:#10151f;--card:#161d2a;--border:#253247;--text:#eef3f9;--muted:#8b9db5;--accent:#38bdf8;--gold:#f5c542;--green:#10b981;--amber:#f59e0b;--red:#ef4444}*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);grid-template-columns:minmax(0,1fr) 304px;height:100vh;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Inter,sans-serif;display:grid;overflow:hidden}#stage{background:#141923;min-width:0;position:relative;overflow:hidden}#stage canvas{display:block;width:100%!important;height:100%!important}#popups{pointer-events:none;z-index:15;position:absolute;inset:0;overflow:hidden}.pop{text-shadow:0 3px 12px #000000e0;white-space:nowrap;font-size:20px;font-weight:900;animation:1.1s cubic-bezier(.16,.84,.44,1) forwards popFloat;position:absolute;top:38%;left:50%;transform:translate(-50%)}@keyframes popFloat{0%{opacity:0;transform:translate(-50%,16px)scale(.7)}18%{opacity:1;transform:translate(-50%,-8px)scale(1.1)}to{opacity:0;transform:translate(-50%,-78px)scale(.95)}}.game-bar{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--border);z-index:10;background:#0a0e16e6;border-radius:12px;align-items:center;gap:13px;padding:8px 15px;display:flex;position:absolute;top:12px;left:50%;transform:translate(-50%);box-shadow:0 10px 28px #0000007a}.gb-block{flex-direction:column;align-items:center;min-width:68px;display:flex}.gb-lbl{text-transform:uppercase;letter-spacing:.9px;color:var(--muted);font-size:9px;font-weight:700}.gb-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:20px;font-weight:800;line-height:1.1}.gb-val.timer{color:#fff;text-align:center;min-width:76px}.gb-val.timer.attack{color:var(--amber)}.gb-val.timer.urgent{color:var(--red);animation:.5s infinite alternate pulse}.gb-val.blue{color:#60a5fa}.gb-val.yellow{color:#facc15}.gb-val.hi{color:var(--gold)}.gb-div{background:var(--border);width:1px;height:28px}.gb-btn{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#1b2434;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:650}.gb-btn:hover{border-color:var(--accent);background:#223047}@keyframes pulse{0%{opacity:1}to{opacity:.45}}.phase-pill{letter-spacing:.7px;text-transform:uppercase;pointer-events:none;z-index:9;color:#fde68a;background:#f59e0b40;border:1px solid #f59e0b99;border-radius:20px;padding:4px 13px;font-size:11px;font-weight:800;display:none;position:absolute;top:72px;left:50%;transform:translate(-50%)}.party-pill{z-index:9;border:1px solid var(--border);color:var(--muted);background:#0a0e16db;border-radius:8px;align-items:center;gap:8px;padding:6px 10px;font-size:11px;display:none;position:absolute;top:14px;left:14px}.party-pill b{color:var(--green);font-family:ui-monospace,monospace;font-size:12px}.hud-telemetry{pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--border);z-index:8;background:#0a0e16d6;border-radius:8px;flex-direction:column;gap:4px;width:226px;padding:9px 12px;font-size:11px;display:flex;position:absolute;top:14px;right:14px}.tel-row{justify-content:space-between;align-items:center;gap:6px;display:flex}.tel-label{color:var(--muted)}.tel-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}.badge{text-transform:uppercase;letter-spacing:.4px;border-radius:4px;padding:1.5px 5.5px;font-size:9.5px;font-weight:700}.badge.ok{color:#34d399;background:#10b9812e;border:1px solid #10b98166}.badge.warn{color:#fbbf24;background:#f59e0b2e;border:1px solid #f59e0b66}.badge.err{color:#f87171;background:#ef444433;border:1px solid #ef444473}.hud-bot{pointer-events:none;color:#9ab0c9;border:1px solid var(--border);z-index:8;background:#0a0e16d1;border-radius:6px;padding:5px 10px;font-size:11px;position:absolute;bottom:12px;left:14px}.hud-bot kbd{color:#e2ecf8;background:#1f2a3b;border:1px solid #33435c;border-radius:3px;padding:1px 4px;font-family:ui-monospace,monospace;font-size:10.5px}.overlay{z-index:30;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);background:linear-gradient(115deg,#070a12e0 0%,#0a0f1aad 55%,#070a12c7 100%);justify-content:center;align-items:center;display:flex;position:absolute;inset:0}.overlay.hidden{display:none}.title-screen{background:linear-gradient(#161e2df5 0%,#0d121dfa 100%);border:1px solid #334766;border-radius:16px;width:520px;max-width:94%;max-height:92vh;padding:24px 26px;overflow-y:auto;box-shadow:0 28px 80px #000000bf}.crest{border-bottom:1px solid #26344b;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:14px;display:flex}.crest-title .kicker{letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-size:10px;font-weight:800}.crest-title h1{letter-spacing:.4px;background:linear-gradient(90deg,#fff 0%,#bae6fd 55%,#fde047 100%);-webkit-text-fill-color:transparent;-webkit-background-clip:text;margin-top:2px;font-size:26px;font-weight:900}.hi-pill{color:var(--gold);text-align:right;background:#f5c54224;border:1px solid #f5c54273;border-radius:10px;padding:6px 12px}.hi-pill span{letter-spacing:1px;opacity:.85;font-size:9px;font-weight:700;display:block}.hi-pill b{font-family:ui-monospace,monospace;font-size:18px}.tabs{grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;display:grid}.tab-btn{border:1px solid var(--border);color:var(--muted);cursor:pointer;background:#101622;border-radius:8px;padding:8px;font-size:12px;font-weight:700}.tab-btn.active{border-color:var(--accent);color:#fff;background:#38bdf829}.tab-pane{display:none}.tab-pane.active{display:block}.menu-group{text-align:left;margin-bottom:12px}.mg-lbl{text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:6px;font-size:10px;font-weight:700;display:block}.seg2{grid-template-columns:1fr 1fr;gap:7px;display:grid}.seg3{grid-template-columns:1fr 1fr 1fr;gap:7px;display:grid}.seg-btn{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#111825;border-radius:8px;padding:9px 7px;font-size:11.5px;font-weight:650}.seg-btn.active{border-color:var(--accent);color:#fff;background:#38bdf82e}.seg-btn.active.yellow{border-color:var(--gold);color:#fef08a;background:#f5c5422e}.seg-btn.active.arcade{color:#fed7aa;background:#f9731638;border-color:#f97316}.skin-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;display:grid}.skin-card{border:1px solid var(--border);cursor:pointer;text-align:left;background:#101622;border-radius:9px;align-items:center;gap:10px;padding:9px 10px;display:flex}.skin-card.active{border-color:var(--gold);background:#f5c5421f}.skin-swatch{border:2px solid #ffffff40;border-radius:6px;flex-shrink:0;width:22px;height:22px}.skin-card b{font-size:12px;display:block}.skin-card span{color:var(--muted);font-size:10px}.party-box{border:1px solid var(--border);text-align:left;background:#0d131d;border-radius:9px;margin-bottom:12px;padding:12px}.party-row{gap:6px;margin-top:8px;display:flex}.party-input{border:1px solid var(--border);color:#fff;text-transform:uppercase;background:#141c2b;border-radius:6px;flex:1;padding:7px 9px;font-family:ui-monospace,monospace;font-size:12px}.party-status{color:var(--accent);justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;display:flex}.cta-btn{color:#fff;letter-spacing:.6px;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#2563eb);border:none;border-radius:10px;width:100%;margin-top:6px;padding:12px 14px;font-size:14.5px;font-weight:800;box-shadow:0 8px 24px #0ea5e961}.cta-btn:hover{filter:brightness(1.1)}.cta-btn.sec{border:1px solid var(--border);box-shadow:none;background:#1b2434;padding:9px 10px;font-size:12px}.modal-sm{text-align:center;width:420px;max-width:94%}.score-breakdown{border:1px solid var(--border);text-align:left;background:#0e131d;border-radius:9px;flex-direction:column;gap:6px;margin:12px 0 14px;padding:12px 14px;font-size:12px;display:flex}.sb-row{justify-content:space-between;display:flex}.sb-row.total{border-top:1px solid var(--border);color:var(--accent);margin-top:3px;padding-top:7px;font-size:15px;font-weight:800}aside{background:var(--panel);border-left:1px solid var(--border);flex-direction:column;gap:9px;padding:11px;display:flex;overflow-y:auto}.section{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px}.section h2{text-transform:uppercase;letter-spacing:.8px;color:var(--muted);justify-content:space-between;align-items:center;margin-bottom:7px;font-size:10px;display:flex}label.slider-lbl{justify-content:space-between;margin-top:5px;margin-bottom:3px;font-size:11.5px;display:flex}label.slider-lbl:first-of-type{margin-top:0}label.slider-lbl b{color:var(--accent);font-family:ui-monospace,monospace;font-size:11px}input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}select{width:100%;color:var(--text);border:1px solid var(--border);cursor:pointer;background:#10161f;border-radius:5px;margin-bottom:5px;padding:5px 7px;font-size:11.5px}.row{flex-wrap:wrap;gap:5px;display:flex}.grid2{grid-template-columns:1fr 1fr;gap:6px;display:grid}.chip{text-align:center;border:1px solid var(--border);color:var(--text);cursor:pointer;-webkit-user-select:none;user-select:none;background:#131a24;border-radius:5px;flex:auto;padding:4.5px 7px;font-size:10.8px}.chip:hover{border-color:#425674}.chip.active{border-color:var(--accent);color:#fff;background:#38bdf82e;font-weight:600}button.btn{border:1px solid var(--accent);color:#fff;cursor:pointer;background:#38bdf829;border-radius:6px;width:100%;padding:7.5px 9px;font-size:11.5px;font-weight:600}button.btn:hover{background:#38bdf847}button.btn.vac-on{border-color:var(--green);background:#10b9813d}button.btn.secondary{border-color:var(--border);color:var(--text);background:#141b26}.dpad{grid-template-columns:repeat(3,1fr);gap:4px;margin-top:3px;display:grid}.dpad button{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#121822;border-radius:5px;padding:6px 0;font-size:11px;font-weight:600}.dpad button:active{border-color:var(--accent);background:#38bdf840}.specs-mini{color:#b5c4d8;font-family:ui-monospace,monospace;font-size:10.3px;line-height:1.5}</style>
-  <script type="module" crossorigin src="./assets/index-CrACY8E7.js"></script>
+<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v5.0)</title>
+<style>:root{--bg:#070a10;--panel:#0e131eeb;--card:#151c2ae6;--border:#52709e57;--text:#f0f5fb;--muted:#8fa3be;--accent:#38bdf8;--gold:#f5c542;--green:#10b981;--amber:#f59e0b;--red:#ef4444}*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--text);width:100vw;height:100vh;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Inter,sans-serif;overflow:hidden}#stage{background:#101520;width:100%;height:100%;position:relative;overflow:hidden}#stage canvas{display:block;width:100%!important;height:100%!important}#popups{pointer-events:none;z-index:15;position:absolute;inset:0;overflow:hidden}.pop{text-shadow:0 4px 14px #000000e6;white-space:nowrap;font-size:22px;font-weight:900;animation:1.1s cubic-bezier(.16,.84,.44,1) forwards popFloat;position:absolute;top:38%;left:50%;transform:translate(-50%)}@keyframes popFloat{0%{opacity:0;transform:translate(-50%,16px)scale(.7)}18%{opacity:1;transform:translate(-50%,-8px)scale(1.12)}to{opacity:0;transform:translate(-50%,-84px)scale(.95)}}#countdownBanner{pointer-events:none;z-index:25;letter-spacing:3px;color:#fff;text-shadow:0 8px 36px #38bdf8d9,0 4px 12px #000;justify-content:center;align-items:center;font-size:92px;font-weight:950;display:none;position:absolute;inset:0}.game-bar{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--border);z-index:12;background:#090d15e0;border-radius:14px;align-items:center;gap:14px;padding:8px 16px;display:flex;position:absolute;top:14px;left:50%;transform:translate(-50%);box-shadow:0 12px 32px #00000085}.game-bar.hidden{display:none}.gb-block{flex-direction:column;align-items:center;min-width:68px;display:flex}.gb-lbl{text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-size:9px;font-weight:700}.gb-val{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:21px;font-weight:850;line-height:1.1}.gb-val.timer{color:#fff;text-align:center;min-width:78px}.gb-val.timer.attack{color:var(--amber)}.gb-val.timer.urgent{color:var(--red);animation:.5s infinite alternate pulse}.gb-val.blue{color:#60a5fa}.gb-val.yellow{color:#facc15}.gb-val.hi{color:var(--gold)}.gb-div{background:var(--border);width:1px;height:28px}.gb-btn{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#1c2638eb;border-radius:8px;padding:6px 11px;font-size:11.5px;font-weight:700}.gb-btn:hover{border-color:var(--accent);background:#283852f2}@keyframes pulse{0%{opacity:1}to{opacity:.45}}.phase-pill{letter-spacing:.8px;text-transform:uppercase;pointer-events:none;z-index:11;color:#fde68a;background:#f59e0b47;border:1px solid #f59e0ba6;border-radius:20px;padding:4px 14px;font-size:11px;font-weight:800;display:none;position:absolute;top:74px;left:50%;transform:translate(-50%)}.party-pill{z-index:11;border:1px solid var(--border);color:var(--muted);background:#090d15db;border-radius:8px;align-items:center;gap:8px;padding:6px 11px;font-size:11px;display:none;position:absolute;top:14px;left:16px}.party-pill b{color:var(--green);font-family:ui-monospace,monospace;font-size:12px}.hud-telemetry{pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--border);z-index:10;background:#090d15d1;border-radius:10px;flex-direction:column;gap:4px;width:214px;padding:9px 12px;font-size:11px;display:none;position:absolute;top:14px;right:16px}.tel-row{justify-content:space-between;align-items:center;gap:6px;display:flex}.tel-label{color:var(--muted)}.tel-val{font-family:ui-monospace,monospace;font-weight:600}.badge{text-transform:uppercase;border-radius:4px;padding:1.5px 5.5px;font-size:9.5px;font-weight:750}.badge.ok{color:#34d399;background:#10b98133;border:1px solid #10b98173}.badge.warn{color:#fbbf24;background:#f59e0b33;border:1px solid #f59e0b73}.badge.err{color:#f87171;background:#ef444438;border:1px solid #ef444473}.hud-bot{pointer-events:none;color:#a5b8d0;border:1px solid var(--border);z-index:10;background:#090d15d1;border-radius:8px;padding:6px 12px;font-size:11px;display:none;position:absolute;bottom:14px;left:16px}.hud-bot kbd{color:#fff;background:#1d283b;border:1px solid #354764;border-radius:4px;padding:1px 5px;font-family:ui-monospace,monospace;font-size:10.5px}.home-overlay{z-index:30;background:linear-gradient(95deg,#060910eb 0%,#090e18b8 42%,#090e181f 100%);justify-content:flex-start;align-items:center;padding:36px 48px;display:flex;position:absolute;inset:0}.home-overlay.hidden{display:none}.home-rail{flex-direction:column;gap:14px;width:450px;max-width:92vw;max-height:92vh;display:flex;overflow-y:auto}.game-logo .eyebrow{letter-spacing:2.8px;text-transform:uppercase;color:var(--gold);font-size:11px;font-weight:800}.game-logo h1{letter-spacing:-.5px;background:linear-gradient(120deg,#fff 0%,#bae6fd 52%,#fde047 100%);-webkit-text-fill-color:transparent;filter:drop-shadow(0 6px 22px #38bdf847);-webkit-background-clip:text;margin-top:4px;font-size:44px;font-weight:950;line-height:.98}.game-logo .sub-row{align-items:center;gap:10px;margin-top:10px;display:flex}.trophy-badge{color:var(--gold);background:#f5c54229;border:1px solid #f5c54273;border-radius:20px;align-items:center;gap:6px;padding:4px 12px;font-size:11.5px;font-weight:800;display:inline-flex}.ver-badge{color:#7dd3fc;background:#38bdf826;border:1px solid #38bdf861;border-radius:20px;padding:4px 10px;font-size:10.5px;font-weight:700}.nav-pills{grid-template-columns:repeat(4,1fr);gap:6px;display:grid}.nav-pill{border:1px solid var(--border);color:var(--muted);cursor:pointer;background:#0f1522d9;border-radius:9px;padding:9px 6px;font-size:11px;font-weight:800;transition:all .14s}.nav-pill:hover{color:#fff;border-color:#5b78a6}.nav-pill.active{border-color:var(--accent);color:#fff;background:#38bdf838}.home-card{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--border);background:#0e1420e0;border-radius:14px;padding:16px 18px;box-shadow:0 20px 50px #0000008c}.tab-pane{display:none}.tab-pane.active{display:block}.mg-lbl{text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;font-size:10px;font-weight:750;display:block}.seg2{grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px;display:grid}.seg3{grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:12px;display:grid}.seg4{grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;display:grid}.seg-btn{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#121927e6;border-radius:8px;padding:9px 6px;font-size:11.5px;font-weight:700}.seg-btn.active{border-color:var(--accent);color:#fff;background:#38bdf838}.seg-btn.active.yellow{border-color:var(--gold);color:#fef08a;background:#f5c54238}.seg-btn.active.arcade{color:#fed7aa;background:#f9731640;border-color:#f97316}.seg-btn.active.pro{color:#fecaca;background:#ef44443d;border-color:#ef4444}.play-cta{color:#fff;letter-spacing:1px;text-transform:uppercase;cursor:pointer;background:linear-gradient(135deg,#0ea5e9 0%,#2563eb 60%,#4f46e5 100%);border:none;border-radius:11px;width:100%;padding:14px 16px;font-size:16px;font-weight:900;transition:all .14s;box-shadow:0 10px 28px #2563eb73}.play-cta:hover{filter:brightness(1.12);transform:translateY(-1px)}.play-cta.sec{border:1px solid var(--border);box-shadow:none;text-transform:none;letter-spacing:.3px;background:#1a2436e6;margin-top:8px;padding:10px;font-size:12.5px}.lobby-list{flex-direction:column;gap:6px;margin-bottom:12px;display:flex}.lobby-row{border:1px solid var(--border);background:#0a0f18e0;border-radius:8px;justify-content:space-between;align-items:center;padding:8px 11px;font-size:12px;display:flex}.lobby-row b{color:#fff;font-family:ui-monospace,monospace}.lobby-row span{color:var(--muted);font-size:11px}.party-row{gap:6px;margin-top:6px;display:flex}.party-input{border:1px solid var(--border);color:#fff;text-transform:uppercase;background:#0f1624;border-radius:7px;flex:1;padding:7px 9px;font-family:ui-monospace,monospace;font-size:12px}.party-status{color:var(--accent);justify-content:space-between;margin-top:8px;font-size:11.5px;display:flex}.skin-grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;display:grid}.skin-card{border:1px solid var(--border);cursor:pointer;text-align:left;background:#0f1624;border-radius:9px;align-items:center;gap:9px;padding:9px 10px;display:flex}.skin-card.active{border-color:var(--gold);background:#f5c54224}.skin-swatch{border:2px solid #ffffff47;border-radius:6px;flex-shrink:0;width:22px;height:22px}.skin-card b{font-size:11.5px;display:block}.skin-card span{color:var(--muted);font-size:10px}#drawer{z-index:22;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-left:1px solid var(--border);background:#0d121cf2;flex-direction:column;gap:9px;width:300px;padding:12px;transition:transform .22s;display:flex;position:absolute;top:0;bottom:0;right:0;overflow-y:auto;transform:translate(100%)}#drawer.open{transform:translate(0)}.section{border:1px solid var(--border);background:#141b28e6;border-radius:8px;padding:10px}.section h2{text-transform:uppercase;letter-spacing:.8px;color:var(--muted);justify-content:space-between;align-items:center;margin-bottom:7px;font-size:10px;display:flex}label.slider-lbl{justify-content:space-between;margin-top:5px;margin-bottom:3px;font-size:11.5px;display:flex}label.slider-lbl b{color:var(--accent);font-family:ui-monospace,monospace;font-size:11px}input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}select{width:100%;color:var(--text);border:1px solid var(--border);background:#0f1624;border-radius:5px;margin-bottom:5px;padding:5px 7px;font-size:11.5px}.row{flex-wrap:wrap;gap:5px;display:flex}.grid2{grid-template-columns:1fr 1fr;gap:6px;display:grid}.chip{text-align:center;border:1px solid var(--border);color:var(--text);cursor:pointer;background:#111826;border-radius:5px;flex:auto;padding:5px 7px;font-size:10.8px}.chip.active{border-color:var(--accent);color:#fff;background:#38bdf833;font-weight:700}button.btn{border:1px solid var(--accent);color:#fff;cursor:pointer;background:#38bdf82e;border-radius:6px;width:100%;padding:7.5px 9px;font-size:11.5px;font-weight:650}button.btn.vac-on{border-color:var(--green);background:#10b98142}button.btn.secondary{border-color:var(--border);color:var(--text);background:#141b28}.dpad{grid-template-columns:repeat(3,1fr);gap:4px;display:grid}.dpad button{border:1px solid var(--border);color:var(--text);cursor:pointer;background:#111826;border-radius:5px;padding:6px 0;font-size:11px;font-weight:700}.center-overlay{z-index:35;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);background:#060910d1;justify-content:center;align-items:center;display:flex;position:absolute;inset:0}.center-overlay.hidden{display:none}.modal-sm{text-align:center;background:linear-gradient(#172031,#0f1522);border:1px solid #354a6b;border-radius:16px;width:440px;max-width:92vw;padding:24px 26px;box-shadow:0 28px 80px #000000bf}.result-banner{letter-spacing:1.5px;margin:4px 0 10px;font-size:32px;font-weight:950}.result-banner.win{color:#34d399}.result-banner.lose{color:#f87171}.result-banner.draw{color:#facc15}.score-breakdown{border:1px solid var(--border);text-align:left;background:#0c111b;border-radius:10px;flex-direction:column;gap:6px;margin:12px 0 14px;padding:12px 14px;font-size:12px;display:flex}.sb-row{justify-content:space-between;display:flex}.sb-row.total{border-top:1px solid var(--border);color:var(--accent);margin-top:3px;padding-top:7px;font-size:15px;font-weight:850}</style>
+  <script type="module" crossorigin src="./assets/index-l0-a3O_x.js"></script>
 </head>
 <body>
 <div id="stage">
   <div id="popups"></div>
+  <div id="countdownBanner">3</div>
 
-  <!-- Top-Center Score & Synced Timer Bar -->
-  <div class="game-bar">
+  <!-- Top-Center In-Game Arcade Scoreboard -->
+  <div class="game-bar hidden" id="gameBar">
     <div class="gb-block">
-      <span class="gb-lbl">Match Timer</span>
+      <span class="gb-lbl">Timer</span>
       <span class="gb-val timer" id="hudTimer">100.0s</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Blue Pts</span>
+      <span class="gb-lbl" id="lblBlue">Blue</span>
       <span class="gb-val blue" id="hudBlue">0</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Yellow Pts</span>
+      <span class="gb-lbl" id="lblYellow">Yellow</span>
       <span class="gb-val yellow" id="hudYellow">0</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Hi-Score</span>
+      <span class="gb-lbl">Best</span>
       <span class="gb-val hi" id="hudHi">0</span>
     </div>
     <div class="gb-div"></div>
-    <button class="gb-btn" id="btnPause">⏸ Menu</button>
-    <button class="gb-btn" id="btnSfx">🔊 SFX</button>
+    <button class="gb-btn" id="btnTuning">⚙️ Tuning</button>
+    <button class="gb-btn" id="btnSfx">🔊</button>
+    <button class="gb-btn" id="btnPause">⏸</button>
   </div>
 
   <div class="phase-pill" id="phasePill">⚔️ ATTACK PHASE — 4 PAMIs LAUNCHED!</div>
-  <div class="party-pill" id="partyPill">🌐 PARTY <b id="partyPillCode">----</b> • <span id="partyPillCount">1</span> online</div>
+  <div class="party-pill" id="partyPill">🌐 LOBBY <b id="partyPillCode">----</b> • <span id="partyPillCount">1</span> online</div>
 
-  <div class="hud-telemetry">
+  <div class="hud-telemetry" id="hudTel">
     <div class="tel-row"><span class="tel-label">Plaque Seal</span><span class="badge warn" id="bSeal">NO CONTACT</span></div>
-    <div class="tel-row"><span class="tel-label">Grail Status</span><span class="badge ok" id="bGrail">SAFE (+5)</span></div>
+    <div class="tel-row"><span class="tel-label">Grail</span><span class="badge ok" id="bGrail">SAFE (+5)</span></div>
     <div class="tel-row"><span class="tel-label">PAMIs (2+2)</span><span class="badge warn" id="bPami">STABLE (85s)</span></div>
-    <div class="tel-row"><span class="tel-label">Servo Torque</span><span class="tel-val" id="tServo">0.00 / 9.4 kg·cm</span></div>
-    <div class="tel-row"><span class="tel-label">Suction Hold</span><span class="tel-val" id="tVac">0.0 N (OFF)</span></div>
+    <div class="tel-row"><span class="tel-label">Servo Torque</span><span class="tel-val" id="tServo">0.00 / 9.4</span></div>
     <div class="tel-row"><span class="tel-label">Carried</span><span class="tel-val" id="tCarry">None</span></div>
   </div>
 
@@ -58,207 +59,213 @@
     <kbd>Esc</kbd> Pause
   </div>
 
-  <!-- AAA GAME TITLE SCREEN -->
-  <div class="overlay" id="menuOverlay">
-    <div class="title-screen">
-      <div class="crest">
-        <div class="crest-title">
-          <div class="kicker">Eurobot Junior 2027 • v4.0</div>
-          <h1>THE LEGEND OF CAMELOT</h1>
-        </div>
-        <div class="hi-pill">
-          <span>🏆 HI-SCORE</span>
-          <b id="menuHi">0</b>
+  <!-- ============================================================
+       AAA FULL-SCREEN GAME HOME SCREEN
+       ============================================================ -->
+  <div class="home-overlay" id="menuOverlay">
+    <div class="home-rail">
+      <div class="game-logo">
+        <div class="eyebrow">Eurobot Junior 2027 • 3D Physics Edition</div>
+        <h1>CAMELOT<br>2027</h1>
+        <div class="sub-row">
+          <span class="trophy-badge">🏆 HI-SCORE: <b id="menuHi">0</b></span>
+          <span class="ver-badge">v5.0 • Rapier3D + CPU AI</span>
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="play">🎮 PLAY</button>
-        <button class="tab-btn" data-tab="garage">🎨 GARAGE (SKINS)</button>
-        <button class="tab-btn" data-tab="party">🌐 PARTY (MULTI)</button>
+      <div class="nav-pills">
+        <button class="nav-pill active" data-tab="play">⚔️ PLAY</button>
+        <button class="nav-pill" data-tab="lobbies">🌐 LOBBIES</button>
+        <button class="nav-pill" data-tab="garage">🎨 GARAGE</button>
+        <button class="nav-pill" data-tab="rules">📜 RULES</button>
       </div>
 
-      <!-- TAB 1: PLAY -->
-      <div class="tab-pane active" id="tab-play">
-        <div class="menu-group">
-          <span class="mg-lbl">Select Mode</span>
+      <div class="home-card">
+        <!-- TAB: PLAY (VS CPU / ARCADE / PRACTICE) -->
+        <div class="tab-pane active" id="tab-play">
+          <span class="mg-lbl">Game Mode</span>
           <div class="seg3">
             <button class="seg-btn active" id="modeMatch">⏱ 100s Match</button>
-            <button class="seg-btn" id="modeArcade">⚡ Arcade Mode</button>
+            <button class="seg-btn" id="modeArcade">⚡ Arcade</button>
             <button class="seg-btn" id="modeFree">♾ Practice</button>
           </div>
-        </div>
-        <div class="menu-group">
-          <span class="mg-lbl">Your Team</span>
+
+          <span class="mg-lbl">Opponent (CPU AI)</span>
+          <div class="seg4">
+            <button class="seg-btn" id="cpuOff">Solo</button>
+            <button class="seg-btn" id="cpuEasy">CPU Easy</button>
+            <button class="seg-btn active" id="cpuMed">CPU Med</button>
+            <button class="seg-btn" id="cpuPro">CPU Pro</button>
+          </div>
+
+          <span class="mg-lbl">Your Team Side</span>
           <div class="seg2">
             <button class="seg-btn active" id="pickBlue">🔵 Blue (Right)</button>
             <button class="seg-btn" id="pickYellow">🟡 Yellow (Left)</button>
           </div>
-        </div>
-        <button class="cta-btn" id="btnPlayMatch">▶ PLAY MATCH</button>
-        <p style="font-size:11px;color:#8b9db5;margin-top:10px;text-align:center;">
-          Lift your <b>Grail</b> onto a stone (+15 pts) • 2 <b>PAMIs</b> per team launch at 85s (+5/moat)
-        </p>
-      </div>
 
-      <!-- TAB 2: GARAGE (SKINS) -->
-      <div class="tab-pane" id="tab-garage">
-        <span class="mg-lbl">Choose Your Robot Skin (Synced in Multiplayer)</span>
-        <div class="skin-grid">
-          <div class="skin-card active" data-skin="workshop">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#e6f5ff,#f4ca1b);"></div>
-            <div><b>Real Workshop</b><span>Your actual acrylic bot</span></div>
-          </div>
-          <div class="skin-card" data-skin="knight">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#1a1d24,#f6c93b);"></div>
-            <div><b>Camelot Royal</b><span>Obsidian &amp; King's Gold</span></div>
-          </div>
-          <div class="skin-card" data-skin="carbon">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#14171d,#ef4444);"></div>
-            <div><b>Carbon Crimson</b><span>Stealth black &amp; red</span></div>
-          </div>
-          <div class="skin-card" data-skin="neon">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#f1f5f9,#22d3ee,#d946ef);"></div>
-            <div><b>Cyber Neon</b><span>White, cyan &amp; magenta</span></div>
-          </div>
-          <div class="skin-card" data-skin="emerald">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#064e3b,#34d399);"></div>
-            <div><b>Emerald Forge</b><span>Metallic green &amp; copper</span></div>
-          </div>
+          <button class="play-cta" id="btnPlayMatch">▶ PLAY MATCH</button>
         </div>
-        <button class="cta-btn" id="btnPlayFromGarage">▶ LAUNCH WITH SKIN</button>
-      </div>
 
-      <!-- TAB 3: PARTY (MULTIPLAYER) -->
-      <div class="tab-pane" id="tab-party">
-        <div class="party-box">
-          <span class="mg-lbl">Host-Authoritative Synced Multiplayer</span>
-          <p style="font-size:11.5px;color:#94a3b8;line-height:1.4;">
-            Timer, all 30 stones, both Grails, all 4 PAMIs, and enemy structures stay 100% synced in real time!
-          </p>
+        <!-- TAB: ONLINE LOBBIES & PARTIES -->
+        <div class="tab-pane" id="tab-lobbies">
+          <span class="mg-lbl">Public Online Lobbies (Click to Join or Host)</span>
+          <div class="lobby-list">
+            <div class="lobby-row"><div><b>#PUB1</b> <span>Camelot Arena Europe</span></div><button class="gb-btn" data-pub="PUB1">Join / Host</button></div>
+            <div class="lobby-row"><div><b>#PUB2</b> <span>Arcade Chaos Room</span></div><button class="gb-btn" data-pub="PUB2">Join / Host</button></div>
+            <div class="lobby-row"><div><b>#PUB3</b> <span>Eurobot Junior Ranked</span></div><button class="gb-btn" data-pub="PUB3">Join / Host</button></div>
+          </div>
+
+          <span class="mg-lbl">Private Party Code</span>
           <div class="party-row">
-            <button class="gb-btn" id="btnCreateParty" style="flex:1;">+ Create Party</button>
-            <input class="party-input" id="inpPartyCode" placeholder="CODE" maxlength="6" style="max-width:96px;" />
+            <button class="gb-btn" id="btnCreateParty" style="flex:1;">+ Create Private</button>
+            <input class="party-input" id="inpPartyCode" placeholder="CODE" maxlength="6" style="max-width:92px;" />
             <button class="gb-btn" id="btnJoinParty">Join</button>
-            <button class="gb-btn" id="btnCopyInvite" style="display:none;">📋 Copy Link</button>
+            <button class="gb-btn" id="btnCopyInvite" style="display:none;">📋 Link</button>
           </div>
           <div class="party-status">
             <span id="partyStatusText">Offline (Solo)</span>
             <span id="partyRosterText" style="color:#8b9db5;"></span>
           </div>
+
+          <button class="play-cta" id="btnPlayFromParty" style="margin-top:12px;">▶ START LOBBY MATCH</button>
         </div>
-        <button class="cta-btn" id="btnPlayFromParty">▶ START PARTY MATCH</button>
+
+        <!-- TAB: GARAGE (SKINS) -->
+        <div class="tab-pane" id="tab-garage">
+          <span class="mg-lbl">Robot Skins (Live 3D Preview + Synced Online)</span>
+          <div class="skin-grid">
+            <div class="skin-card active" data-skin="workshop">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#e6f5ff,#f4ca1b);"></div>
+              <div><b>Real Workshop</b><span>Your actual acrylic bot</span></div>
+            </div>
+            <div class="skin-card" data-skin="knight">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#1a1d24,#f6c93b);"></div>
+              <div><b>Camelot Royal</b><span>Obsidian &amp; Gold</span></div>
+            </div>
+            <div class="skin-card" data-skin="carbon">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#14171d,#ef4444);"></div>
+              <div><b>Carbon Crimson</b><span>Stealth black &amp; red</span></div>
+            </div>
+            <div class="skin-card" data-skin="neon">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#f1f5f9,#22d3ee,#d946ef);"></div>
+              <div><b>Cyber Neon</b><span>White, cyan &amp; neon</span></div>
+            </div>
+            <div class="skin-card" data-skin="emerald">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#064e3b,#34d399);"></div>
+              <div><b>Emerald Forge</b><span>Green &amp; copper</span></div>
+            </div>
+          </div>
+          <button class="play-cta" id="btnPlayFromGarage">▶ PLAY WITH SKIN</button>
+        </div>
+
+        <!-- TAB: RULES & CONTROLS -->
+        <div class="tab-pane" id="tab-rules">
+          <div style="font-size:12px;line-height:1.65;color:#cbd5e1;">
+            <b>Official Eurobot 2027 Scoring:</b><br>
+            • Stone in Rampart: <b>+1 pt</b> &nbsp;|&nbsp; Upright Tower: <b>+5 pts</b><br>
+            • 3-Stone Wall: <b>+5 pts</b> &nbsp;|&nbsp; Return to Throne: <b>+10 pts</b><br>
+            • Grail in Courtyard: <b>+5 pts</b> &nbsp;|&nbsp; Lifted (&gt;12cm): <b>+20 pts</b><br>
+            • 2 PAMIs/team launch at 85s → Enemy Moat: <b>+5 pts each</b><br><br>
+            <b>AZERTY Controls:</b> <code>ZQSD</code> Drive • <code>A/E</code> Rotate • <code>R/F</code> Lift • <code>T/G</code> Flip • <code>Space</code> Vacuum • <code>Esc</code> Pause
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- PAUSE -->
-  <div class="overlay hidden" id="pauseOverlay">
-    <div class="title-screen modal-sm">
-      <div class="kicker" style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.5px;">PAUSED</div>
-      <h2 style="margin:6px 0 12px;">Camelot Arena</h2>
-      <button class="cta-btn" id="btnResume">▶ RESUME</button>
-      <button class="cta-btn sec" id="btnRestartPause">↻ RESTART MATCH</button>
-      <button class="cta-btn sec" id="btnBackMenu">🏠 TITLE SCREEN</button>
+  <!-- COLLAPSIBLE ENGINEERING & CAMERA DRAWER -->
+  <div id="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b style="font-size:12px;letter-spacing:0.6px;color:var(--accent);">⚙️ ROBOT TUNING &amp; CAMERA</b>
+      <button class="gb-btn" id="btnCloseDrawer">✕</button>
+    </div>
+
+    <div class="section">
+      <h2>Actions</h2>
+      <div class="grid2">
+        <button class="btn" id="btnDemo">▶ Auto Pick</button>
+        <button class="btn secondary" id="btnVac">Vacuum: OFF</button>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button class="btn secondary" id="btnPamiLaunch">⚔️ Launch PAMIs</button>
+        <button class="btn secondary" id="btnSnap">Snap Quarry</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Camera</h2>
+      <div class="row">
+        <div class="chip active" data-cam="follow">Follow</div>
+        <div class="chip" data-cam="chase">Chase Cam</div>
+        <div class="chip" data-cam="plaque">Plaque</div>
+        <div class="chip" data-cam="top">Full Table</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Actuators</h2>
+      <label class="slider-lbl"><span>µDelta Lift (Z)</span><b id="vLift">140 mm</b></label>
+      <input type="range" id="sLift" min="0" max="280" step="1" value="140" />
+      <label class="slider-lbl"><span>Plaque Flip (θ)</span><b id="vFlip">0°</b></label>
+      <input type="range" id="sFlip" min="0" max="180" step="1" value="0" />
+      <label class="slider-lbl"><span>Exploded View</span><b id="vExplode">0%</b></label>
+      <input type="range" id="sExplode" min="0" max="100" step="1" value="0" />
+    </div>
+
+    <div class="section">
+      <h2>Drive <span class="chip active" id="chLayout" style="padding:2px 6px;font-size:9.5px;flex:0 0 auto;">AZERTY</span></h2>
+      <div class="dpad">
+        <button id="padRotL">⟲ A</button><button id="padFwd">▲ Z</button><button id="padRotR">⟳ E</button>
+        <button id="padLeft">◀ Q</button><button id="padBack">▼ S</button><button id="padRight">▶ D</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Servo &amp; Suction</h2>
+      <select id="selServo">
+        <option value="mg996r" selected>MG996R (9.4 kg·cm, 55g)</option>
+        <option value="ds3218">DS3218 (20.5 kg·cm, 60g)</option>
+        <option value="mg92b">MG92B (3.5 kg·cm, 13.8g)</option>
+        <option value="ad002">AD002 (2.0 kg·cm, 13g)</option>
+        <option value="generic6">Generic 6 kg·cm</option>
+      </select>
+      <label class="slider-lbl"><span>Cup Ø</span><b id="vCupD">25 mm</b></label>
+      <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
+      <label class="slider-lbl"><span>Cup Height</span><b id="vCupH">18 mm</b></label>
+      <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
+      <label class="slider-lbl"><span>Vacuum</span><b id="vVacP">-55 kPa</b></label>
+      <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
+      <label class="slider-lbl"><span>Plate T</span><b id="vPlateT">4.0 mm</b></label>
+      <input type="range" id="sPlateT" min="3" max="5" step="0.5" value="4" />
+      <label class="slider-lbl"><span>Stone Mass</span><b id="vMass">90 g</b></label>
+      <input type="range" id="sMass" min="50" max="400" step="10" value="90" />
     </div>
   </div>
 
-  <!-- END SCORECARD -->
-  <div class="overlay hidden" id="endOverlay">
-    <div class="title-screen modal-sm">
-      <div class="kicker" style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.5px;">MATCH COMPLETE</div>
-      <h2 style="margin:4px 0 8px;">Final Scorecard</h2>
+  <!-- PAUSE -->
+  <div class="center-overlay hidden" id="pauseOverlay">
+    <div class="modal-sm">
+      <div style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.6px;">PAUSED</div>
+      <h2 style="margin:6px 0 14px;">Camelot Arena</h2>
+      <button class="play-cta" id="btnResume">▶ RESUME</button>
+      <button class="play-cta sec" id="btnRestartPause">↻ RESTART MATCH</button>
+      <button class="play-cta sec" id="btnBackMenu">🏠 HOME SCREEN</button>
+    </div>
+  </div>
+
+  <!-- MATCH COMPLETE -->
+  <div class="center-overlay hidden" id="endOverlay">
+    <div class="modal-sm">
+      <div style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.6px;">100s MATCH COMPLETE</div>
+      <div class="result-banner win" id="endResult">VICTORY!</div>
       <div id="newRecordBanner" style="display:none;color:var(--gold);font-weight:800;font-size:12px;margin-bottom:8px;">🎉 NEW HIGH SCORE!</div>
       <div class="score-breakdown" id="scoreBreakdown"></div>
-      <button class="cta-btn" id="btnPlayAgain">▶ PLAY AGAIN</button>
-      <button class="cta-btn sec" id="btnEndMenu">🏠 TITLE SCREEN</button>
+      <button class="play-cta" id="btnPlayAgain">▶ PLAY AGAIN</button>
+      <button class="play-cta sec" id="btnEndMenu">🏠 HOME SCREEN</button>
     </div>
   </div>
 </div>
-
-<aside>
-  <div class="section">
-    <h2>Quick Actions</h2>
-    <div class="grid2">
-      <button class="btn" id="btnDemo">▶ Auto Pick &amp; Flip</button>
-      <button class="btn secondary" id="btnVac">Vacuum: OFF</button>
-    </div>
-    <div class="grid2" style="margin-top:6px;">
-      <button class="btn secondary" id="btnPamiLaunch">⚔️ Launch PAMIs</button>
-      <button class="btn secondary" id="btnSnap">Snap to Quarry</button>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Actuators</h2>
-    <label class="slider-lbl"><span>µDelta Lift Height (Z)</span><b id="vLift">140 mm</b></label>
-    <input type="range" id="sLift" min="0" max="280" step="1" value="140" />
-
-    <label class="slider-lbl"><span>Coaxial Plaque Flip (θ)</span><b id="vFlip">0°</b></label>
-    <input type="range" id="sFlip" min="0" max="180" step="1" value="0" />
-
-    <label class="slider-lbl"><span>Exploded Sandwich View</span><b id="vExplode">0%</b></label>
-    <input type="range" id="sExplode" min="0" max="100" step="1" value="0" />
-  </div>
-
-  <div class="section">
-    <h2>Mecanum Drive <span class="chip active" id="chLayout" style="padding:2px 6px;font-size:9.5px;flex:0 0 auto;">AZERTY</span></h2>
-    <div class="dpad">
-      <button id="padRotL">⟲ A</button>
-      <button id="padFwd">▲ Z</button>
-      <button id="padRotR">⟳ E</button>
-      <button id="padLeft">◀ Q</button>
-      <button id="padBack">▼ S</button>
-      <button id="padRight">▶ D</button>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Servo &amp; Suction Specs</h2>
-    <select id="selServo">
-      <option value="mg996r" selected>MG996R (9.4–11 kg·cm, 55g, 180°, 25T)</option>
-      <option value="ds3218">DS3218 20kg (20.5 kg·cm, 60g, 270°, 25T)</option>
-      <option value="mg92b">TowerPro MG92B (3.5 kg·cm, 13.8g, Micro)</option>
-      <option value="ad002">Adeept AD002 / MG90S (2.0 kg·cm, 13g)</option>
-      <option value="generic6">Generic 6 kg·cm Servo (6.0 kg·cm, 42g)</option>
-    </select>
-
-    <label class="slider-lbl"><span>Suction Cup Ø (4×)</span><b id="vCupD">25 mm</b></label>
-    <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
-
-    <label class="slider-lbl"><span>Cup Compressed Height</span><b id="vCupH">18 mm</b></label>
-    <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
-
-    <label class="slider-lbl"><span>Vacuum Pressure</span><b id="vVacP">-55 kPa</b></label>
-    <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
-
-    <label class="slider-lbl"><span>Plaque Thickness (T)</span><b id="vPlateT">4.0 mm</b></label>
-    <input type="range" id="sPlateT" min="3" max="5" step="0.5" value="4" />
-
-    <label class="slider-lbl"><span>Stone Mass</span><b id="vMass">90 g</b></label>
-    <input type="range" id="sMass" min="50" max="400" step="10" value="90" />
-  </div>
-
-  <div class="section">
-    <h2>Camera Views</h2>
-    <div class="row">
-      <div class="chip active" data-cam="follow">Follow</div>
-      <div class="chip" data-cam="chase">Chase Cam</div>
-      <div class="chip" data-cam="plaque">Plaque</div>
-      <div class="chip" data-cam="top">Full Table</div>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Rulebook Scoring</h2>
-    <div class="specs-mini">
-      • Rampart Stone +1 | Tower +5 | Wall +5<br>
-      • Grail in Castle +5 | Lifted (&gt;12cm) +15<br>
-      • PAMI in Enemy Moat +5 each (at 85s)<br>
-      • Return to Throne Room +10 (endgame)
-    </div>
-  </div>
-</aside>
 
 </body>
 </html>

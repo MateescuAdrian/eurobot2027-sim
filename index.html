@@ -3,46 +3,54 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Eurobot Junior 2027 — The Legend of Camelot (v4.0)</title>
+<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v5.0)</title>
 <style>
   :root {
-    --bg: #080b11; --panel: #10151f; --card: #161d2a; --border: #253247;
-    --text: #eef3f9; --muted: #8b9db5; --accent: #38bdf8;
-    --gold: #f5c542; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
+    --bg: #070a10; --panel: rgba(14, 19, 30, 0.92); --card: rgba(21, 28, 42, 0.90);
+    --border: rgba(82, 112, 158, 0.34); --text: #f0f5fb; --muted: #8fa3be;
+    --accent: #38bdf8; --gold: #f5c542; --green: #10b981; --amber: #f59e0b; --red: #ef4444;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     background: var(--bg); color: var(--text);
-    height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 304px; overflow: hidden;
+    width: 100vw; height: 100vh; overflow: hidden;
   }
-  #stage { position: relative; min-width: 0; overflow: hidden; background: #141923; }
+  #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #101520; }
   #stage canvas { width: 100% !important; height: 100% !important; display: block; }
 
+  /* Floating Popups & 3-2-1-GO Banner */
   #popups { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
   .pop {
     position: absolute; left: 50%; top: 38%; transform: translate(-50%, 0);
-    font-size: 20px; font-weight: 900; text-shadow: 0 3px 12px rgba(0,0,0,0.88);
+    font-size: 22px; font-weight: 900; text-shadow: 0 4px 14px rgba(0,0,0,0.9);
     animation: popFloat 1.1s cubic-bezier(.16,.84,.44,1) forwards; white-space: nowrap;
   }
   @keyframes popFloat {
     0% { opacity: 0; transform: translate(-50%, 16px) scale(0.7); }
-    18% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); }
-    100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
+    18% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -84px) scale(0.95); }
+  }
+  #countdownBanner {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 25;
+    font-size: 92px; font-weight: 950; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 8px 36px rgba(56,189,248,0.85), 0 4px 12px #000;
   }
 
-  /* Top-Center Game Arcade Bar */
+  /* Top-Center In-Game Arcade Scoreboard */
   .game-bar {
-    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 13px;
-    background: rgba(10, 14, 22, 0.90); backdrop-filter: blur(10px);
-    border: 1px solid var(--border); border-radius: 12px;
-    padding: 8px 15px; z-index: 10; box-shadow: 0 10px 28px rgba(0,0,0,0.48);
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(9, 13, 21, 0.88); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 8px 16px; z-index: 12; box-shadow: 0 12px 32px rgba(0,0,0,0.52);
   }
+  .game-bar.hidden { display: none; }
   .gb-block { display: flex; flex-direction: column; align-items: center; min-width: 68px; }
-  .gb-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); font-weight: 700; }
-  .gb-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; font-weight: 800; line-height: 1.1; }
-  .gb-val.timer { color: #fff; min-width: 76px; text-align: center; }
+  .gb-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
+  .gb-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 21px; font-weight: 850; line-height: 1.1; }
+  .gb-val.timer { color: #fff; min-width: 78px; text-align: center; }
   .gb-val.timer.attack { color: var(--amber); }
   .gb-val.timer.urgent { color: var(--red); animation: pulse 0.5s infinite alternate; }
   .gb-val.blue { color: #60a5fa; }
@@ -50,205 +58,246 @@
   .gb-val.hi { color: var(--gold); }
   .gb-div { width: 1px; height: 28px; background: var(--border); }
   .gb-btn {
-    background: #1b2434; border: 1px solid var(--border); color: var(--text);
-    border-radius: 7px; padding: 6px 10px; font-size: 11px; font-weight: 650; cursor: pointer;
+    background: rgba(28,38,56,0.92); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 6px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;
   }
-  .gb-btn:hover { border-color: var(--accent); background: #223047; }
+  .gb-btn:hover { border-color: var(--accent); background: rgba(40,56,82,0.95); }
   @keyframes pulse { from { opacity: 1; } to { opacity: 0.45; } }
 
   .phase-pill {
-    position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
-    font-size: 11px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
-    padding: 4px 13px; border-radius: 20px; pointer-events: none; z-index: 9;
-    background: rgba(245,158,11,0.25); color: #fde68a; border: 1px solid rgba(245,158,11,0.6);
+    position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+    padding: 4px 14px; border-radius: 20px; pointer-events: none; z-index: 11;
+    background: rgba(245,158,11,0.28); color: #fde68a; border: 1px solid rgba(245,158,11,0.65);
     display: none;
   }
-
   .party-pill {
-    position: absolute; top: 14px; left: 14px; z-index: 9;
-    background: rgba(10, 14, 22, 0.86); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 10px; font-size: 11px; color: var(--muted);
+    position: absolute; top: 14px; left: 16px; z-index: 11;
+    background: rgba(9, 13, 21, 0.86); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; font-size: 11px; color: var(--muted);
     display: none; align-items: center; gap: 8px;
   }
   .party-pill b { color: var(--green); font-family: ui-monospace, monospace; font-size: 12px; }
 
   .hud-telemetry {
-    position: absolute; top: 14px; right: 14px; pointer-events: none;
-    background: rgba(10, 14, 22, 0.84); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
-    width: 226px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; z-index: 8;
+    position: absolute; top: 14px; right: 16px; pointer-events: none;
+    background: rgba(9, 13, 21, 0.82); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    width: 214px; font-size: 11px; display: none; flex-direction: column; gap: 4px; z-index: 10;
   }
   .tel-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .tel-label { color: var(--muted); }
-  .tel-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
-  .badge { font-size: 9.5px; font-weight: 700; padding: 1.5px 5.5px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
-  .badge.ok { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
-  .badge.warn { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
-  .badge.err { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
+  .tel-val { font-family: ui-monospace, monospace; font-weight: 600; }
+  .badge { font-size: 9.5px; font-weight: 750; padding: 1.5px 5.5px; border-radius: 4px; text-transform: uppercase; }
+  .badge.ok { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.45); }
+  .badge.warn { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
+  .badge.err { background: rgba(239,68,68,0.22); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
 
   .hud-bot {
-    position: absolute; bottom: 12px; left: 14px; pointer-events: none;
-    font-size: 11px; color: #9ab0c9; background: rgba(10, 14, 22, 0.82);
-    border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; z-index: 8;
+    position: absolute; bottom: 14px; left: 16px; pointer-events: none;
+    font-size: 11px; color: #a5b8d0; background: rgba(9, 13, 21, 0.82);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; z-index: 10;
+    display: none;
   }
   .hud-bot kbd {
-    background: #1f2a3b; border: 1px solid #33435c; border-radius: 3px;
-    padding: 1px 4px; font-family: ui-monospace, monospace; font-size: 10.5px; color: #e2ecf8;
+    background: #1d283b; border: 1px solid #354764; border-radius: 4px;
+    padding: 1px 5px; font-family: ui-monospace, monospace; font-size: 10.5px; color: #fff;
   }
 
-  /* REAL GAME TITLE SCREEN OVERLAY */
-  .overlay {
+  /* ============================================================
+     AAA FULL-SCREEN GAME HOME SCREEN (Left-Docked over Live 3D Arena!)
+     ============================================================ */
+  .home-overlay {
     position: absolute; inset: 0; z-index: 30;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(115deg, rgba(7,10,18,0.88) 0%, rgba(10,15,26,0.68) 55%, rgba(7,10,18,0.78) 100%);
-    backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: flex-start;
+    padding: 36px 48px;
+    background: linear-gradient(95deg, rgba(6,9,16,0.92) 0%, rgba(9,14,24,0.72) 42%, rgba(9,14,24,0.12) 100%);
   }
-  .overlay.hidden { display: none; }
-  .title-screen {
-    width: 520px; max-width: 94%; max-height: 92vh; overflow-y: auto;
-    background: linear-gradient(180deg, rgba(22,30,45,0.96) 0%, rgba(13,18,29,0.98) 100%);
-    border: 1px solid #334766; border-radius: 16px;
-    padding: 24px 26px; box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+  .home-overlay.hidden { display: none; }
+  .home-rail {
+    width: 450px; max-width: 92vw; max-height: 92vh; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .crest {
-    display: flex; align-items: center; justify-content: space-between;
-    border-bottom: 1px solid #26344b; padding-bottom: 14px; margin-bottom: 14px;
+  .game-logo .eyebrow {
+    font-size: 11px; font-weight: 800; letter-spacing: 2.8px; text-transform: uppercase; color: var(--gold);
   }
-  .crest-title .kicker { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
-  .crest-title h1 {
-    font-size: 26px; font-weight: 900; letter-spacing: 0.4px; margin-top: 2px;
-    background: linear-gradient(90deg, #fff 0%, #bae6fd 55%, #fde047 100%);
+  .game-logo h1 {
+    font-size: 44px; font-weight: 950; line-height: 0.98; letter-spacing: -0.5px; margin-top: 4px;
+    background: linear-gradient(120deg, #ffffff 0%, #bae6fd 52%, #fde047 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 22px rgba(56,189,248,0.28));
   }
-  .hi-pill {
-    background: rgba(245,197,66,0.14); border: 1px solid rgba(245,197,66,0.45);
-    color: var(--gold); border-radius: 10px; padding: 6px 12px; text-align: right;
+  .game-logo .sub-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px;
   }
-  .hi-pill span { display: block; font-size: 9px; font-weight: 700; letter-spacing: 1px; opacity: 0.85; }
-  .hi-pill b { font-family: ui-monospace, monospace; font-size: 18px; }
+  .trophy-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(245,197,66,0.16); border: 1px solid rgba(245,197,66,0.45);
+    color: var(--gold); border-radius: 20px; padding: 4px 12px; font-size: 11.5px; font-weight: 800;
+  }
+  .ver-badge {
+    background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.38);
+    color: #7dd3fc; border-radius: 20px; padding: 4px 10px; font-size: 10.5px; font-weight: 700;
+  }
 
-  .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
-  .tab-btn {
-    padding: 8px; border-radius: 8px; border: 1px solid var(--border);
-    background: #101622; color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+  .nav-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .nav-pill {
+    padding: 9px 6px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(15, 21, 34, 0.85); color: var(--muted);
+    font-size: 11px; font-weight: 800; cursor: pointer; transition: 0.14s;
   }
-  .tab-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.16); color: #fff; }
+  .nav-pill:hover { border-color: #5b78a6; color: #fff; }
+  .nav-pill.active { border-color: var(--accent); background: rgba(56,189,248,0.22); color: #fff; }
+
+  .home-card {
+    background: rgba(14, 20, 32, 0.88); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  }
   .tab-pane { display: none; }
   .tab-pane.active { display: block; }
 
-  .menu-group { text-align: left; margin-bottom: 12px; }
-  .mg-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); margin-bottom: 6px; display: block; font-weight: 700; }
-  .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .seg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; }
+  .mg-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; display: block; font-weight: 750; }
+  .seg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+  .seg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+  .seg4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
   .seg-btn {
-    padding: 9px 7px; border-radius: 8px; border: 1px solid var(--border);
-    background: #111825; color: var(--text); font-size: 11.5px; font-weight: 650; cursor: pointer;
+    padding: 9px 6px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(18, 25, 39, 0.9); color: var(--text); font-size: 11.5px; font-weight: 700; cursor: pointer;
   }
-  .seg-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: #fff; }
-  .seg-btn.active.yellow { border-color: var(--gold); background: rgba(245,197,66,0.18); color: #fef08a; }
-  .seg-btn.active.arcade { border-color: #f97316; background: rgba(249,115,22,0.22); color: #fed7aa; }
+  .seg-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.22); color: #fff; }
+  .seg-btn.active.yellow { border-color: var(--gold); background: rgba(245,197,66,0.22); color: #fef08a; }
+  .seg-btn.active.arcade { border-color: #f97316; background: rgba(249,115,22,0.25); color: #fed7aa; }
+  .seg-btn.active.pro { border-color: #ef4444; background: rgba(239,68,68,0.24); color: #fecaca; }
 
-  .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .skin-card {
-    display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px;
-    border: 1px solid var(--border); background: #101622; cursor: pointer; text-align: left;
+  .play-cta {
+    width: 100%; padding: 14px 16px; border-radius: 11px; border: none;
+    background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 60%, #4f46e5 100%);
+    color: #fff; font-size: 16px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; box-shadow: 0 10px 28px rgba(37,99,235,0.45); transition: 0.14s;
   }
-  .skin-card.active { border-color: var(--gold); background: rgba(245,197,66,0.12); }
-  .skin-swatch { width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.25); flex-shrink: 0; }
-  .skin-card b { font-size: 12px; display: block; }
-  .skin-card span { font-size: 10px; color: var(--muted); }
+  .play-cta:hover { transform: translateY(-1px); filter: brightness(1.12); }
+  .play-cta.sec {
+    background: rgba(26, 36, 54, 0.9); border: 1px solid var(--border); box-shadow: none;
+    font-size: 12.5px; padding: 10px; margin-top: 8px; text-transform: none; letter-spacing: 0.3px;
+  }
 
-  .party-box { background: #0d131d; border: 1px solid var(--border); border-radius: 9px; padding: 12px; text-align: left; margin-bottom: 12px; }
-  .party-row { display: flex; gap: 6px; margin-top: 8px; }
+  /* Online Lobbies Browser */
+  .lobby-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .lobby-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10, 15, 24, 0.88); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 11px; font-size: 12px;
+  }
+  .lobby-row b { color: #fff; font-family: ui-monospace, monospace; }
+  .lobby-row span { color: var(--muted); font-size: 11px; }
+  .party-row { display: flex; gap: 6px; margin-top: 6px; }
   .party-input {
-    flex: 1; background: #141c2b; border: 1px solid var(--border); border-radius: 6px;
+    flex: 1; background: #0f1624; border: 1px solid var(--border); border-radius: 7px;
     color: #fff; padding: 7px 9px; font-size: 12px; font-family: ui-monospace, monospace; text-transform: uppercase;
   }
-  .party-status { font-size: 11.5px; color: var(--accent); margin-top: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .party-status { font-size: 11.5px; color: var(--accent); margin-top: 8px; display: flex; justify-content: space-between; }
 
-  .cta-btn {
-    width: 100%; padding: 12px 14px; border-radius: 10px; margin-top: 6px;
-    border: none; background: linear-gradient(135deg, #0ea5e9, #2563eb);
-    color: #fff; font-size: 14.5px; font-weight: 800; letter-spacing: 0.6px;
-    cursor: pointer; box-shadow: 0 8px 24px rgba(14,165,233,0.38);
+  /* Garage Skins */
+  .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .skin-card {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: #0f1624; cursor: pointer; text-align: left;
   }
-  .cta-btn:hover { filter: brightness(1.1); }
-  .cta-btn.sec { background: #1b2434; border: 1px solid var(--border); box-shadow: none; font-size: 12px; padding: 9px 10px; }
+  .skin-card.active { border-color: var(--gold); background: rgba(245,197,66,0.14); }
+  .skin-swatch { width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.28); flex-shrink: 0; }
+  .skin-card b { font-size: 11.5px; display: block; }
+  .skin-card span { font-size: 10px; color: var(--muted); }
 
-  .modal-sm { width: 420px; max-width: 94%; text-align: center; }
+  /* Collapsible Slide-Out Engineering Drawer */
+  #drawer {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 300px; z-index: 22;
+    background: rgba(13, 18, 28, 0.95); backdrop-filter: blur(12px);
+    border-left: 1px solid var(--border); padding: 12px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 9px;
+    transform: translateX(100%); transition: transform 0.22s ease;
+  }
+  #drawer.open { transform: translateX(0); }
+  .section { background: rgba(20, 27, 40, 0.9); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .section h2 { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  label.slider-lbl { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; margin-top: 5px; }
+  label.slider-lbl b { color: var(--accent); font-family: ui-monospace, monospace; font-size: 11px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  select { width: 100%; background: #0f1624; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 5px 7px; font-size: 11.5px; margin-bottom: 5px; }
+  .row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chip { font-size: 10.8px; padding: 5px 7px; border-radius: 5px; text-align: center; border: 1px solid var(--border); background: #111826; color: var(--text); cursor: pointer; flex: 1 1 auto; }
+  .chip.active { border-color: var(--accent); background: rgba(56,189,248,0.2); color: #fff; font-weight: 700; }
+  button.btn { width: 100%; padding: 7.5px 9px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(56,189,248,0.18); color: #fff; font-weight: 650; font-size: 11.5px; cursor: pointer; }
+  button.btn.vac-on { border-color: var(--green); background: rgba(16,185,129,0.26); }
+  button.btn.secondary { border-color: var(--border); background: #141b28; color: var(--text); }
+  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .dpad button { padding: 6px 0; font-size: 11px; font-weight: 700; border-radius: 5px; border: 1px solid var(--border); background: #111826; color: var(--text); cursor: pointer; }
+
+  /* Pause & End Modals */
+  .center-overlay {
+    position: absolute; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center;
+    background: rgba(6, 9, 16, 0.82); backdrop-filter: blur(8px);
+  }
+  .center-overlay.hidden { display: none; }
+  .modal-sm {
+    width: 440px; max-width: 92vw; background: linear-gradient(180deg, #172031, #0f1522);
+    border: 1px solid #354a6b; border-radius: 16px; padding: 24px 26px; text-align: center;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+  }
+  .result-banner { font-size: 32px; font-weight: 950; letter-spacing: 1.5px; margin: 4px 0 10px; }
+  .result-banner.win { color: #34d399; }
+  .result-banner.lose { color: #f87171; }
+  .result-banner.draw { color: #facc15; }
   .score-breakdown {
-    background: #0e131d; border: 1px solid var(--border); border-radius: 9px;
+    background: #0c111b; border: 1px solid var(--border); border-radius: 10px;
     padding: 12px 14px; margin: 12px 0 14px; text-align: left; font-size: 12px;
     display: flex; flex-direction: column; gap: 6px;
   }
   .sb-row { display: flex; justify-content: space-between; }
-  .sb-row.total { border-top: 1px solid var(--border); padding-top: 7px; margin-top: 3px; font-size: 15px; font-weight: 800; color: var(--accent); }
-
-  aside {
-    background: var(--panel); border-left: 1px solid var(--border);
-    padding: 11px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
-  }
-  .section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-  .section h2 { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
-  label.slider-lbl { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; margin-top: 5px; }
-  label.slider-lbl:first-of-type { margin-top: 0; }
-  label.slider-lbl b { color: var(--accent); font-family: ui-monospace, monospace; font-size: 11px; }
-  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-  select { width: 100%; background: #10161f; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 5px 7px; font-size: 11.5px; margin-bottom: 5px; cursor: pointer; }
-  .row { display: flex; gap: 5px; flex-wrap: wrap; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .chip { font-size: 10.8px; padding: 4.5px 7px; border-radius: 5px; text-align: center; border: 1px solid var(--border); background: #131a24; color: var(--text); cursor: pointer; user-select: none; flex: 1 1 auto; }
-  .chip:hover { border-color: #425674; }
-  .chip.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: #fff; font-weight: 600; }
-  button.btn { width: 100%; padding: 7.5px 9px; border-radius: 6px; border: 1px solid var(--accent); background: rgba(56,189,248,0.16); color: #fff; font-weight: 600; font-size: 11.5px; cursor: pointer; }
-  button.btn:hover { background: rgba(56,189,248,0.28); }
-  button.btn.vac-on { border-color: var(--green); background: rgba(16,185,129,0.24); }
-  button.btn.secondary { border-color: var(--border); background: #141b26; color: var(--text); }
-  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 3px; }
-  .dpad button { padding: 6px 0; font-size: 11px; font-weight: 600; border-radius: 5px; border: 1px solid var(--border); background: #121822; color: var(--text); cursor: pointer; }
-  .dpad button:active { background: rgba(56,189,248,0.25); border-color: var(--accent); }
-  .specs-mini { font-family: ui-monospace, monospace; font-size: 10.3px; line-height: 1.5; color: #b5c4d8; }
+  .sb-row.total { border-top: 1px solid var(--border); padding-top: 7px; margin-top: 3px; font-size: 15px; font-weight: 850; color: var(--accent); }
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="popups"></div>
+  <div id="countdownBanner">3</div>
 
-  <!-- Top-Center Score & Synced Timer Bar -->
-  <div class="game-bar">
+  <!-- Top-Center In-Game Arcade Scoreboard -->
+  <div class="game-bar hidden" id="gameBar">
     <div class="gb-block">
-      <span class="gb-lbl">Match Timer</span>
+      <span class="gb-lbl">Timer</span>
       <span class="gb-val timer" id="hudTimer">100.0s</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Blue Pts</span>
+      <span class="gb-lbl" id="lblBlue">Blue</span>
       <span class="gb-val blue" id="hudBlue">0</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Yellow Pts</span>
+      <span class="gb-lbl" id="lblYellow">Yellow</span>
       <span class="gb-val yellow" id="hudYellow">0</span>
     </div>
     <div class="gb-div"></div>
     <div class="gb-block">
-      <span class="gb-lbl">Hi-Score</span>
+      <span class="gb-lbl">Best</span>
       <span class="gb-val hi" id="hudHi">0</span>
     </div>
     <div class="gb-div"></div>
-    <button class="gb-btn" id="btnPause">⏸ Menu</button>
-    <button class="gb-btn" id="btnSfx">🔊 SFX</button>
+    <button class="gb-btn" id="btnTuning">⚙️ Tuning</button>
+    <button class="gb-btn" id="btnSfx">🔊</button>
+    <button class="gb-btn" id="btnPause">⏸</button>
   </div>
 
   <div class="phase-pill" id="phasePill">⚔️ ATTACK PHASE — 4 PAMIs LAUNCHED!</div>
-  <div class="party-pill" id="partyPill">🌐 PARTY <b id="partyPillCode">----</b> • <span id="partyPillCount">1</span> online</div>
+  <div class="party-pill" id="partyPill">🌐 LOBBY <b id="partyPillCode">----</b> • <span id="partyPillCount">1</span> online</div>
 
-  <div class="hud-telemetry">
+  <div class="hud-telemetry" id="hudTel">
     <div class="tel-row"><span class="tel-label">Plaque Seal</span><span class="badge warn" id="bSeal">NO CONTACT</span></div>
-    <div class="tel-row"><span class="tel-label">Grail Status</span><span class="badge ok" id="bGrail">SAFE (+5)</span></div>
+    <div class="tel-row"><span class="tel-label">Grail</span><span class="badge ok" id="bGrail">SAFE (+5)</span></div>
     <div class="tel-row"><span class="tel-label">PAMIs (2+2)</span><span class="badge warn" id="bPami">STABLE (85s)</span></div>
-    <div class="tel-row"><span class="tel-label">Servo Torque</span><span class="tel-val" id="tServo">0.00 / 9.4 kg·cm</span></div>
-    <div class="tel-row"><span class="tel-label">Suction Hold</span><span class="tel-val" id="tVac">0.0 N (OFF)</span></div>
+    <div class="tel-row"><span class="tel-label">Servo Torque</span><span class="tel-val" id="tServo">0.00 / 9.4</span></div>
     <div class="tel-row"><span class="tel-label">Carried</span><span class="tel-val" id="tCarry">None</span></div>
   </div>
 
@@ -261,207 +310,213 @@
     <kbd>Esc</kbd> Pause
   </div>
 
-  <!-- AAA GAME TITLE SCREEN -->
-  <div class="overlay" id="menuOverlay">
-    <div class="title-screen">
-      <div class="crest">
-        <div class="crest-title">
-          <div class="kicker">Eurobot Junior 2027 • v4.0</div>
-          <h1>THE LEGEND OF CAMELOT</h1>
-        </div>
-        <div class="hi-pill">
-          <span>🏆 HI-SCORE</span>
-          <b id="menuHi">0</b>
+  <!-- ============================================================
+       AAA FULL-SCREEN GAME HOME SCREEN
+       ============================================================ -->
+  <div class="home-overlay" id="menuOverlay">
+    <div class="home-rail">
+      <div class="game-logo">
+        <div class="eyebrow">Eurobot Junior 2027 • 3D Physics Edition</div>
+        <h1>CAMELOT<br>2027</h1>
+        <div class="sub-row">
+          <span class="trophy-badge">🏆 HI-SCORE: <b id="menuHi">0</b></span>
+          <span class="ver-badge">v5.0 • Rapier3D + CPU AI</span>
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="play">🎮 PLAY</button>
-        <button class="tab-btn" data-tab="garage">🎨 GARAGE (SKINS)</button>
-        <button class="tab-btn" data-tab="party">🌐 PARTY (MULTI)</button>
+      <div class="nav-pills">
+        <button class="nav-pill active" data-tab="play">⚔️ PLAY</button>
+        <button class="nav-pill" data-tab="lobbies">🌐 LOBBIES</button>
+        <button class="nav-pill" data-tab="garage">🎨 GARAGE</button>
+        <button class="nav-pill" data-tab="rules">📜 RULES</button>
       </div>
 
-      <!-- TAB 1: PLAY -->
-      <div class="tab-pane active" id="tab-play">
-        <div class="menu-group">
-          <span class="mg-lbl">Select Mode</span>
+      <div class="home-card">
+        <!-- TAB: PLAY (VS CPU / ARCADE / PRACTICE) -->
+        <div class="tab-pane active" id="tab-play">
+          <span class="mg-lbl">Game Mode</span>
           <div class="seg3">
             <button class="seg-btn active" id="modeMatch">⏱ 100s Match</button>
-            <button class="seg-btn" id="modeArcade">⚡ Arcade Mode</button>
+            <button class="seg-btn" id="modeArcade">⚡ Arcade</button>
             <button class="seg-btn" id="modeFree">♾ Practice</button>
           </div>
-        </div>
-        <div class="menu-group">
-          <span class="mg-lbl">Your Team</span>
+
+          <span class="mg-lbl">Opponent (CPU AI)</span>
+          <div class="seg4">
+            <button class="seg-btn" id="cpuOff">Solo</button>
+            <button class="seg-btn" id="cpuEasy">CPU Easy</button>
+            <button class="seg-btn active" id="cpuMed">CPU Med</button>
+            <button class="seg-btn" id="cpuPro">CPU Pro</button>
+          </div>
+
+          <span class="mg-lbl">Your Team Side</span>
           <div class="seg2">
             <button class="seg-btn active" id="pickBlue">🔵 Blue (Right)</button>
             <button class="seg-btn" id="pickYellow">🟡 Yellow (Left)</button>
           </div>
-        </div>
-        <button class="cta-btn" id="btnPlayMatch">▶ PLAY MATCH</button>
-        <p style="font-size:11px;color:#8b9db5;margin-top:10px;text-align:center;">
-          Lift your <b>Grail</b> onto a stone (+15 pts) • 2 <b>PAMIs</b> per team launch at 85s (+5/moat)
-        </p>
-      </div>
 
-      <!-- TAB 2: GARAGE (SKINS) -->
-      <div class="tab-pane" id="tab-garage">
-        <span class="mg-lbl">Choose Your Robot Skin (Synced in Multiplayer)</span>
-        <div class="skin-grid">
-          <div class="skin-card active" data-skin="workshop">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#e6f5ff,#f4ca1b);"></div>
-            <div><b>Real Workshop</b><span>Your actual acrylic bot</span></div>
-          </div>
-          <div class="skin-card" data-skin="knight">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#1a1d24,#f6c93b);"></div>
-            <div><b>Camelot Royal</b><span>Obsidian &amp; King's Gold</span></div>
-          </div>
-          <div class="skin-card" data-skin="carbon">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#14171d,#ef4444);"></div>
-            <div><b>Carbon Crimson</b><span>Stealth black &amp; red</span></div>
-          </div>
-          <div class="skin-card" data-skin="neon">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#f1f5f9,#22d3ee,#d946ef);"></div>
-            <div><b>Cyber Neon</b><span>White, cyan &amp; magenta</span></div>
-          </div>
-          <div class="skin-card" data-skin="emerald">
-            <div class="skin-swatch" style="background:linear-gradient(135deg,#064e3b,#34d399);"></div>
-            <div><b>Emerald Forge</b><span>Metallic green &amp; copper</span></div>
-          </div>
+          <button class="play-cta" id="btnPlayMatch">▶ PLAY MATCH</button>
         </div>
-        <button class="cta-btn" id="btnPlayFromGarage">▶ LAUNCH WITH SKIN</button>
-      </div>
 
-      <!-- TAB 3: PARTY (MULTIPLAYER) -->
-      <div class="tab-pane" id="tab-party">
-        <div class="party-box">
-          <span class="mg-lbl">Host-Authoritative Synced Multiplayer</span>
-          <p style="font-size:11.5px;color:#94a3b8;line-height:1.4;">
-            Timer, all 30 stones, both Grails, all 4 PAMIs, and enemy structures stay 100% synced in real time!
-          </p>
+        <!-- TAB: ONLINE LOBBIES & PARTIES -->
+        <div class="tab-pane" id="tab-lobbies">
+          <span class="mg-lbl">Public Online Lobbies (Click to Join or Host)</span>
+          <div class="lobby-list">
+            <div class="lobby-row"><div><b>#PUB1</b> <span>Camelot Arena Europe</span></div><button class="gb-btn" data-pub="PUB1">Join / Host</button></div>
+            <div class="lobby-row"><div><b>#PUB2</b> <span>Arcade Chaos Room</span></div><button class="gb-btn" data-pub="PUB2">Join / Host</button></div>
+            <div class="lobby-row"><div><b>#PUB3</b> <span>Eurobot Junior Ranked</span></div><button class="gb-btn" data-pub="PUB3">Join / Host</button></div>
+          </div>
+
+          <span class="mg-lbl">Private Party Code</span>
           <div class="party-row">
-            <button class="gb-btn" id="btnCreateParty" style="flex:1;">+ Create Party</button>
-            <input class="party-input" id="inpPartyCode" placeholder="CODE" maxlength="6" style="max-width:96px;" />
+            <button class="gb-btn" id="btnCreateParty" style="flex:1;">+ Create Private</button>
+            <input class="party-input" id="inpPartyCode" placeholder="CODE" maxlength="6" style="max-width:92px;" />
             <button class="gb-btn" id="btnJoinParty">Join</button>
-            <button class="gb-btn" id="btnCopyInvite" style="display:none;">📋 Copy Link</button>
+            <button class="gb-btn" id="btnCopyInvite" style="display:none;">📋 Link</button>
           </div>
           <div class="party-status">
             <span id="partyStatusText">Offline (Solo)</span>
             <span id="partyRosterText" style="color:#8b9db5;"></span>
           </div>
+
+          <button class="play-cta" id="btnPlayFromParty" style="margin-top:12px;">▶ START LOBBY MATCH</button>
         </div>
-        <button class="cta-btn" id="btnPlayFromParty">▶ START PARTY MATCH</button>
+
+        <!-- TAB: GARAGE (SKINS) -->
+        <div class="tab-pane" id="tab-garage">
+          <span class="mg-lbl">Robot Skins (Live 3D Preview + Synced Online)</span>
+          <div class="skin-grid">
+            <div class="skin-card active" data-skin="workshop">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#e6f5ff,#f4ca1b);"></div>
+              <div><b>Real Workshop</b><span>Your actual acrylic bot</span></div>
+            </div>
+            <div class="skin-card" data-skin="knight">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#1a1d24,#f6c93b);"></div>
+              <div><b>Camelot Royal</b><span>Obsidian &amp; Gold</span></div>
+            </div>
+            <div class="skin-card" data-skin="carbon">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#14171d,#ef4444);"></div>
+              <div><b>Carbon Crimson</b><span>Stealth black &amp; red</span></div>
+            </div>
+            <div class="skin-card" data-skin="neon">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#f1f5f9,#22d3ee,#d946ef);"></div>
+              <div><b>Cyber Neon</b><span>White, cyan &amp; neon</span></div>
+            </div>
+            <div class="skin-card" data-skin="emerald">
+              <div class="skin-swatch" style="background:linear-gradient(135deg,#064e3b,#34d399);"></div>
+              <div><b>Emerald Forge</b><span>Green &amp; copper</span></div>
+            </div>
+          </div>
+          <button class="play-cta" id="btnPlayFromGarage">▶ PLAY WITH SKIN</button>
+        </div>
+
+        <!-- TAB: RULES & CONTROLS -->
+        <div class="tab-pane" id="tab-rules">
+          <div style="font-size:12px;line-height:1.65;color:#cbd5e1;">
+            <b>Official Eurobot 2027 Scoring:</b><br>
+            • Stone in Rampart: <b>+1 pt</b> &nbsp;|&nbsp; Upright Tower: <b>+5 pts</b><br>
+            • 3-Stone Wall: <b>+5 pts</b> &nbsp;|&nbsp; Return to Throne: <b>+10 pts</b><br>
+            • Grail in Courtyard: <b>+5 pts</b> &nbsp;|&nbsp; Lifted (&gt;12cm): <b>+20 pts</b><br>
+            • 2 PAMIs/team launch at 85s → Enemy Moat: <b>+5 pts each</b><br><br>
+            <b>AZERTY Controls:</b> <code>ZQSD</code> Drive • <code>A/E</code> Rotate • <code>R/F</code> Lift • <code>T/G</code> Flip • <code>Space</code> Vacuum • <code>Esc</code> Pause
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- PAUSE -->
-  <div class="overlay hidden" id="pauseOverlay">
-    <div class="title-screen modal-sm">
-      <div class="kicker" style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.5px;">PAUSED</div>
-      <h2 style="margin:6px 0 12px;">Camelot Arena</h2>
-      <button class="cta-btn" id="btnResume">▶ RESUME</button>
-      <button class="cta-btn sec" id="btnRestartPause">↻ RESTART MATCH</button>
-      <button class="cta-btn sec" id="btnBackMenu">🏠 TITLE SCREEN</button>
+  <!-- COLLAPSIBLE ENGINEERING & CAMERA DRAWER -->
+  <div id="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b style="font-size:12px;letter-spacing:0.6px;color:var(--accent);">⚙️ ROBOT TUNING &amp; CAMERA</b>
+      <button class="gb-btn" id="btnCloseDrawer">✕</button>
+    </div>
+
+    <div class="section">
+      <h2>Actions</h2>
+      <div class="grid2">
+        <button class="btn" id="btnDemo">▶ Auto Pick</button>
+        <button class="btn secondary" id="btnVac">Vacuum: OFF</button>
+      </div>
+      <div class="grid2" style="margin-top:6px;">
+        <button class="btn secondary" id="btnPamiLaunch">⚔️ Launch PAMIs</button>
+        <button class="btn secondary" id="btnSnap">Snap Quarry</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Camera</h2>
+      <div class="row">
+        <div class="chip active" data-cam="follow">Follow</div>
+        <div class="chip" data-cam="chase">Chase Cam</div>
+        <div class="chip" data-cam="plaque">Plaque</div>
+        <div class="chip" data-cam="top">Full Table</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Actuators</h2>
+      <label class="slider-lbl"><span>µDelta Lift (Z)</span><b id="vLift">140 mm</b></label>
+      <input type="range" id="sLift" min="0" max="280" step="1" value="140" />
+      <label class="slider-lbl"><span>Plaque Flip (θ)</span><b id="vFlip">0°</b></label>
+      <input type="range" id="sFlip" min="0" max="180" step="1" value="0" />
+      <label class="slider-lbl"><span>Exploded View</span><b id="vExplode">0%</b></label>
+      <input type="range" id="sExplode" min="0" max="100" step="1" value="0" />
+    </div>
+
+    <div class="section">
+      <h2>Drive <span class="chip active" id="chLayout" style="padding:2px 6px;font-size:9.5px;flex:0 0 auto;">AZERTY</span></h2>
+      <div class="dpad">
+        <button id="padRotL">⟲ A</button><button id="padFwd">▲ Z</button><button id="padRotR">⟳ E</button>
+        <button id="padLeft">◀ Q</button><button id="padBack">▼ S</button><button id="padRight">▶ D</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Servo &amp; Suction</h2>
+      <select id="selServo">
+        <option value="mg996r" selected>MG996R (9.4 kg·cm, 55g)</option>
+        <option value="ds3218">DS3218 (20.5 kg·cm, 60g)</option>
+        <option value="mg92b">MG92B (3.5 kg·cm, 13.8g)</option>
+        <option value="ad002">AD002 (2.0 kg·cm, 13g)</option>
+        <option value="generic6">Generic 6 kg·cm</option>
+      </select>
+      <label class="slider-lbl"><span>Cup Ø</span><b id="vCupD">25 mm</b></label>
+      <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
+      <label class="slider-lbl"><span>Cup Height</span><b id="vCupH">18 mm</b></label>
+      <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
+      <label class="slider-lbl"><span>Vacuum</span><b id="vVacP">-55 kPa</b></label>
+      <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
+      <label class="slider-lbl"><span>Plate T</span><b id="vPlateT">4.0 mm</b></label>
+      <input type="range" id="sPlateT" min="3" max="5" step="0.5" value="4" />
+      <label class="slider-lbl"><span>Stone Mass</span><b id="vMass">90 g</b></label>
+      <input type="range" id="sMass" min="50" max="400" step="10" value="90" />
     </div>
   </div>
 
-  <!-- END SCORECARD -->
-  <div class="overlay hidden" id="endOverlay">
-    <div class="title-screen modal-sm">
-      <div class="kicker" style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.5px;">MATCH COMPLETE</div>
-      <h2 style="margin:4px 0 8px;">Final Scorecard</h2>
+  <!-- PAUSE -->
+  <div class="center-overlay hidden" id="pauseOverlay">
+    <div class="modal-sm">
+      <div style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.6px;">PAUSED</div>
+      <h2 style="margin:6px 0 14px;">Camelot Arena</h2>
+      <button class="play-cta" id="btnResume">▶ RESUME</button>
+      <button class="play-cta sec" id="btnRestartPause">↻ RESTART MATCH</button>
+      <button class="play-cta sec" id="btnBackMenu">🏠 HOME SCREEN</button>
+    </div>
+  </div>
+
+  <!-- MATCH COMPLETE -->
+  <div class="center-overlay hidden" id="endOverlay">
+    <div class="modal-sm">
+      <div style="color:var(--gold);font-size:10px;font-weight:800;letter-spacing:1.6px;">100s MATCH COMPLETE</div>
+      <div class="result-banner win" id="endResult">VICTORY!</div>
       <div id="newRecordBanner" style="display:none;color:var(--gold);font-weight:800;font-size:12px;margin-bottom:8px;">🎉 NEW HIGH SCORE!</div>
       <div class="score-breakdown" id="scoreBreakdown"></div>
-      <button class="cta-btn" id="btnPlayAgain">▶ PLAY AGAIN</button>
-      <button class="cta-btn sec" id="btnEndMenu">🏠 TITLE SCREEN</button>
+      <button class="play-cta" id="btnPlayAgain">▶ PLAY AGAIN</button>
+      <button class="play-cta sec" id="btnEndMenu">🏠 HOME SCREEN</button>
     </div>
   </div>
 </div>
-
-<aside>
-  <div class="section">
-    <h2>Quick Actions</h2>
-    <div class="grid2">
-      <button class="btn" id="btnDemo">▶ Auto Pick &amp; Flip</button>
-      <button class="btn secondary" id="btnVac">Vacuum: OFF</button>
-    </div>
-    <div class="grid2" style="margin-top:6px;">
-      <button class="btn secondary" id="btnPamiLaunch">⚔️ Launch PAMIs</button>
-      <button class="btn secondary" id="btnSnap">Snap to Quarry</button>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Actuators</h2>
-    <label class="slider-lbl"><span>µDelta Lift Height (Z)</span><b id="vLift">140 mm</b></label>
-    <input type="range" id="sLift" min="0" max="280" step="1" value="140" />
-
-    <label class="slider-lbl"><span>Coaxial Plaque Flip (θ)</span><b id="vFlip">0°</b></label>
-    <input type="range" id="sFlip" min="0" max="180" step="1" value="0" />
-
-    <label class="slider-lbl"><span>Exploded Sandwich View</span><b id="vExplode">0%</b></label>
-    <input type="range" id="sExplode" min="0" max="100" step="1" value="0" />
-  </div>
-
-  <div class="section">
-    <h2>Mecanum Drive <span class="chip active" id="chLayout" style="padding:2px 6px;font-size:9.5px;flex:0 0 auto;">AZERTY</span></h2>
-    <div class="dpad">
-      <button id="padRotL">⟲ A</button>
-      <button id="padFwd">▲ Z</button>
-      <button id="padRotR">⟳ E</button>
-      <button id="padLeft">◀ Q</button>
-      <button id="padBack">▼ S</button>
-      <button id="padRight">▶ D</button>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Servo &amp; Suction Specs</h2>
-    <select id="selServo">
-      <option value="mg996r" selected>MG996R (9.4–11 kg·cm, 55g, 180°, 25T)</option>
-      <option value="ds3218">DS3218 20kg (20.5 kg·cm, 60g, 270°, 25T)</option>
-      <option value="mg92b">TowerPro MG92B (3.5 kg·cm, 13.8g, Micro)</option>
-      <option value="ad002">Adeept AD002 / MG90S (2.0 kg·cm, 13g)</option>
-      <option value="generic6">Generic 6 kg·cm Servo (6.0 kg·cm, 42g)</option>
-    </select>
-
-    <label class="slider-lbl"><span>Suction Cup Ø (4×)</span><b id="vCupD">25 mm</b></label>
-    <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
-
-    <label class="slider-lbl"><span>Cup Compressed Height</span><b id="vCupH">18 mm</b></label>
-    <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
-
-    <label class="slider-lbl"><span>Vacuum Pressure</span><b id="vVacP">-55 kPa</b></label>
-    <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
-
-    <label class="slider-lbl"><span>Plaque Thickness (T)</span><b id="vPlateT">4.0 mm</b></label>
-    <input type="range" id="sPlateT" min="3" max="5" step="0.5" value="4" />
-
-    <label class="slider-lbl"><span>Stone Mass</span><b id="vMass">90 g</b></label>
-    <input type="range" id="sMass" min="50" max="400" step="10" value="90" />
-  </div>
-
-  <div class="section">
-    <h2>Camera Views</h2>
-    <div class="row">
-      <div class="chip active" data-cam="follow">Follow</div>
-      <div class="chip" data-cam="chase">Chase Cam</div>
-      <div class="chip" data-cam="plaque">Plaque</div>
-      <div class="chip" data-cam="top">Full Table</div>
-    </div>
-  </div>
-
-  <div class="section">
-    <h2>Rulebook Scoring</h2>
-    <div class="specs-mini">
-      • Rampart Stone +1 | Tower +5 | Wall +5<br>
-      • Grail in Castle +5 | Lifted (&gt;12cm) +15<br>
-      • PAMI in Enemy Moat +5 each (at 85s)<br>
-      • Return to Throne Room +10 (endgame)
-    </div>
-  </div>
-</aside>
 
 <script type="module" src="/src/main.js"></script>
 </body>

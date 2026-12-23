@@ -5,14 +5,11 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { SoundEngine } from './sfx.js';
 import { PartyManager } from './multiplayer.js';
 import { createRealisticRobot, createPamiVisuals, SERVOS } from './robotBuilder.js';
+import { CpuOpponent } from './cpuAI.js';
 
 // ============================================================
-// Eurobot Junior 2027 v4.0
-// - Host-Authoritative Multiplayer (Timer + 30 Stones + 2 Grails + 4 PAMIs + Scores)
-// - 2 Autonomous PAMIs per Team (launch at 85s -> enemy moats +5 pts each)
-// - Physical 6-DOF Grails (collision + suction pickup + +15 pts when elevated!)
-// - Zero Floor-Phasing (thick floor + exact oriented min-Y clamp)
-// - 5 Robot Skins + Realistic 9-Roller Barrel Mecanum Wheels + Title Screen
+// CAMELOT 2027 v5.0 — AAA Full-Screen Home Screen, 1v1 CPU AI,
+// Online Lobbies, 4 PAMIs, Physical Grails, 5 Skins & Rapier3D
 // ============================================================
 
 const QUARRIES = [
@@ -26,7 +23,7 @@ const QUARRIES = [
 const RAMPART_ZONES = {
   blue: {
     throne: { x: 1.25, z: 0.0, hx: 0.26, hz: 0.26 },
-    courtyardXMin: 0.60, // Blue castle courtyard X >= 0.60
+    courtyardXMin: 0.60,
     enemyMoatTargets: [{ x: -0.52, z: -0.52 }, { x: -0.52, z: 0.52 }],
     towers: [
       { x: 0.65, z: -0.24, r: 0.13 }, { x: 0.65, z: 0.24, r: 0.13 },
@@ -40,7 +37,7 @@ const RAMPART_ZONES = {
   },
   yellow: {
     throne: { x: -1.25, z: 0.0, hx: 0.26, hz: 0.26 },
-    courtyardXMax: -0.60, // Yellow castle courtyard X <= -0.60
+    courtyardXMax: -0.60,
     enemyMoatTargets: [{ x: 0.52, z: -0.52 }, { x: 0.52, z: 0.52 }],
     towers: [
       { x: -0.65, z: -0.24, r: 0.13 }, { x: -0.65, z: 0.24, r: 0.13 },
@@ -54,14 +51,16 @@ const RAMPART_ZONES = {
   }
 };
 
-const HI_KEY = 'eurobot2027_v4_hi_score';
+const HI_KEY = 'eurobot2027_v5_hi_score';
 const sfx = new SoundEngine();
 
 const state = {
-  phase: 'menu',       // 'menu' | 'playing' | 'paused' | 'ended'
+  phase: 'menu',       // 'menu' | 'countdown' | 'playing' | 'paused' | 'ended'
   team: 'blue',
   skin: 'workshop',
   mode: 'match',       // 'match' | 'arcade' | 'free'
+  cpuDiff: 'medium',   // 'off' | 'easy' | 'medium' | 'pro'
+  countdown: 0,
   timeLeft: 100.0,
   lastBeepSec: 11,
   blueScore: 0,
@@ -84,7 +83,7 @@ const state = {
   camMode: 'follow',
   demo: false, demoPhase: 0, demoT: 0, demoStone: null,
 
-  carried: null,      // { kind: 'stone'|'grail', idx, item, relQuat }
+  carried: null,
   sealCandidate: null
 };
 
@@ -191,7 +190,6 @@ function updateRobotLCD(now) {
   lcdTex.needsUpdate = true;
 }
 
-// Helper: exact lowest world Y of an oriented box (guarantees ZERO floor phasing!)
 const _eQ = new THREE.Quaternion(), _ax = new THREE.Vector3(), _ay = new THREE.Vector3(), _az = new THREE.Vector3();
 function orientedBoxHalfHeight(qObj, hx, hy, hz) {
   _eQ.set(qObj.x, qObj.y, qObj.z, qObj.w);
@@ -214,19 +212,19 @@ async function init() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.08;
   stage.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#161c26');
-  scene.fog = new THREE.Fog('#161c26', 6.5, 16.0);
+  scene.background = new THREE.Color('#141a24');
+  scene.fog = new THREE.Fog('#141a24', 6.5, 17.0);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.72;
+  scene.environmentIntensity = 0.75;
 
   const camera = new THREE.PerspectiveCamera(44, stage.clientWidth / stage.clientHeight, 0.02, 30);
-  camera.position.set(2.1, 1.05, 1.35);
+  camera.position.set(2.2, 1.15, 1.5);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
@@ -235,9 +233,9 @@ async function init() {
   controls.target.set(0, 0.12, 0);
   controls.addEventListener('start', () => { if (state.phase === 'playing') state.camMode = 'free'; });
 
-  // Lighting
-  scene.add(new THREE.HemisphereLight(0xe4efff, 0x2c3340, 0.55));
-  const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.35);
+  // Studio Arena Lighting (NO chained scene.add().position!)
+  scene.add(new THREE.HemisphereLight(0xe4efff, 0x2c3340, 0.56));
+  const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.4);
   keyLight.position.set(1.6, 4.2, 2.1);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
@@ -246,11 +244,24 @@ async function init() {
   keyLight.shadow.camera.top = 1.9; keyLight.shadow.camera.bottom = -1.9;
   keyLight.shadow.bias = -0.00035;
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x9bc8ff, 0.72);
+
+  const rimLight = new THREE.DirectionalLight(0x9bc8ff, 0.78);
   rimLight.position.set(-2.4, 2.4, -1.8);
   scene.add(rimLight);
 
-  // Hall Floor + Table Frame + Legs + Official Playmat
+  // Subtle floating golden arena motes for AAA atmosphere
+  const motePos = new Float32Array(120 * 3);
+  for (let i = 0; i < 120; i++) {
+    motePos[i*3] = (Math.random() - 0.5) * 4.5;
+    motePos[i*3+1] = 0.15 + Math.random() * 1.4;
+    motePos[i*3+2] = (Math.random() - 0.5) * 3.5;
+  }
+  const moteGeo = new THREE.BufferGeometry();
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xfde68a, size: 0.018, transparent: true, opacity: 0.45 }));
+  scene.add(motes);
+
+  // Competition Hall Floor + Table Frame + Legs + Official Playmat
   const hallFloor = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
     new THREE.MeshStandardMaterial({ map: makeHallFloorTexture(), roughness: 0.78, metalness: 0.08 })
@@ -275,9 +286,7 @@ async function init() {
   );
   tableTop.rotation.x = -Math.PI / 2; tableTop.receiveShadow = true; scene.add(tableTop);
 
-  // ============================================================
-  // Rapier3D World + THICK 0.50m Floor (Zero Tunneling!) + Borders
-  // ============================================================
+  // Rapier3D World + Thick Floor + Borders
   const world = new RAPIER.World({ x: 0.0, y: -9.81, z: 0.0 });
   world.createCollider(RAPIER.ColliderDesc.cuboid(2.2, 0.25, 1.6).setTranslation(0, -0.25, 0).setFriction(0.80));
 
@@ -295,7 +304,7 @@ async function init() {
   }
 
   // ============================================================
-  // 30 Stones + 2 PHYSICAL 6-DOF GRAILS + 20 Balls + 4 AUTONOMOUS PAMIs
+  // 30 Stones + 2 Physical Grails + 4 PAMIs + 20 Balls
   // ============================================================
   const cbAruco = makeCardboardTextures(true), cbPlain = makeCardboardTextures(false);
   const matAruco = new THREE.MeshStandardMaterial({ map: cbAruco.map, bumpMap: cbAruco.bump, bumpScale: 0.0022, roughness: 0.86 });
@@ -304,10 +313,8 @@ async function init() {
   const stoneGeo = new THREE.BoxGeometry(0.32, 0.11, 0.11);
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xf6c93b, metalness: 0.94, roughness: 0.16 });
 
-  const stones = []; // { id, mesh, body }
-  const grails = []; // [0]=blue, [1]=yellow { team, mesh, body }
-  const balls = [];
-  const pamis = [];  // 4 PAMIs: 2 Blue + 2 Yellow!
+  const stones = [], grails = [], balls = [], pamis = [];
+  let cpuBot = null;
 
   function makeGrailMesh(team) {
     const g = new THREE.Group();
@@ -316,7 +323,6 @@ async function init() {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.039, 0.008, 24), new THREE.MeshStandardMaterial({ color: ringCol, roughness: 0.3 })); band.position.y = -0.043;
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.012, 0.044, 16), goldMat); stem.position.y = -0.014;
     const cup  = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.016, 0.042, 24), goldMat); cup.position.y = 0.029;
-    // Flat suction-friendly gold lid disk on top so suction cups can lift it cleanly!
     const lid  = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 24), goldMat); lid.position.y = 0.048;
     g.add(base, band, stem, cup, lid);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -329,10 +335,10 @@ async function init() {
     for (const b of balls)  { scene.remove(b.mesh); world.removeRigidBody(b.body); }
     for (const p of pamis)  { scene.remove(p.vis.group); world.removeRigidBody(p.body); }
     stones.length = 0; grails.length = 0; balls.length = 0; pamis.length = 0;
+    if (cpuBot) { cpuBot.destroy(scene); cpuBot = null; }
     state.carried = null;
     state.pamisLaunched = false;
 
-    // 30 Cardboard Stones
     let id = 1;
     const massKg = state.massG / 1000;
     for (const q of QUARRIES) {
@@ -352,10 +358,8 @@ async function init() {
       }
     }
 
-    // 2 Physical 6-DOF Grails (Blue at +1.36, -0.17; Yellow at -1.36, -0.17)
     for (const [team, gx] of [['blue', 1.36], ['yellow', -1.36]]) {
-      const mesh = makeGrailMesh(team);
-      scene.add(mesh);
+      const mesh = makeGrailMesh(team); scene.add(mesh);
       const body = world.createRigidBody(
         RAPIER.RigidBodyDesc.dynamic().setTranslation(gx, 0.052, -0.17).setLinearDamping(1.4).setAngularDamping(2.0).setCcdEnabled(true)
       );
@@ -363,25 +367,20 @@ async function init() {
       grails.push({ id: `${team === 'blue' ? 'Blue' : 'Yellow'} Grail`, team, mesh, body, elevatedNotified: false });
     }
 
-    // 4 Autonomous PAMIs (2 Blue in Blue Stables, 2 Yellow in Yellow Stables!)
     const pamiConfigs = [
-      // Blue PAMIs (Right Stables -> drive along tracks to Yellow Moats at X = -0.52)
       { team: 'blue',   x:  1.34, z: -0.84, yaw: Math.PI, waypoints: [[0.82,-0.78],[0.0,-0.68],[-0.52,-0.52]] },
       { team: 'blue',   x:  1.34, z:  0.84, yaw: Math.PI, waypoints: [[0.82, 0.78],[0.0, 0.68],[-0.52, 0.52]] },
-      // Yellow PAMIs (Left Stables -> drive along tracks to Blue Moats at X = +0.52)
       { team: 'yellow', x: -1.34, z: -0.84, yaw: 0,       waypoints: [[-0.82,-0.78],[0.0,-0.68],[0.52,-0.52]] },
       { team: 'yellow', x: -1.34, z:  0.84, yaw: 0,       waypoints: [[-0.82, 0.78],[0.0, 0.68],[0.52, 0.52]] }
     ];
     for (const pc of pamiConfigs) {
       const vis = createPamiVisuals(scene, pc.team);
-      vis.group.position.set(pc.x, 0, pc.z);
-      vis.group.rotation.y = pc.yaw;
+      vis.group.position.set(pc.x, 0, pc.z); vis.group.rotation.y = pc.yaw;
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pc.x, 0.04, pc.z));
       world.createCollider(RAPIER.ColliderDesc.cuboid(0.050, 0.040, 0.046).setFriction(0.5), body);
       pamis.push({ ...pc, vis, body, wpIdx: 0, done: false });
     }
 
-    // 20 Foam Cannonballs
     const ballGeo = new THREE.SphereGeometry(0.0225, 18, 14);
     const blueBallMat = new THREE.MeshStandardMaterial({ color: 0x1d63dc, roughness: 0.78 });
     const yelBallMat  = new THREE.MeshStandardMaterial({ color: 0xf4c524, roughness: 0.78 });
@@ -396,8 +395,16 @@ async function init() {
         balls.push({ mesh, body });
       }
     }
+
+    // Spawn 1v1 Autonomous CPU Opponent if not in multiplayer and CPU is enabled!
+    if (!party.isMultiplayer() && state.cpuDiff !== 'off') {
+      const cpuTeam = state.team === 'blue' ? 'yellow' : 'blue';
+      const cpuSkin = state.cpuDiff === 'pro' ? 'carbon' : (state.cpuDiff === 'medium' ? 'knight' : 'emerald');
+      const cpuVis = createRealisticRobot(scene, { team: cpuTeam, skin: cpuSkin });
+      cpuBot = new CpuOpponent(cpuVis, cpuTeam, state.cpuDiff, world, RAMPART_ZONES);
+      cpuBot._syncVisuals();
+    }
   }
-  spawnGameElements();
 
   // ============================================================
   // ARCADE MODE ENTITIES
@@ -450,10 +457,11 @@ async function init() {
   }
 
   // ============================================================
-  // Local Robot + Remote Multiplayer Robots (with Colliders!) + Reticle
+  // Local Robot + Remote Multiplayer Robots + Reticle
   // ============================================================
   const myRobot = createRealisticRobot(scene, { team: state.team, skin: state.skin, lcdTex });
-  const remoteRobots = new Map(); // peerId -> { vis, target, chassisBody, plaqueBody, carriedKey }
+  myRobot.root.position.set(1.20, 0, 0); myRobot.root.rotation.y = Math.PI;
+  const remoteRobots = new Map();
 
   const reticle = new THREE.Mesh(
     new THREE.RingGeometry(0.038, 0.048, 32),
@@ -469,7 +477,7 @@ async function init() {
   world.createCollider(RAPIER.ColliderDesc.cuboid(0.072, 0.008, 0.050).setFriction(0.60).setRestitution(0.0), plaqueBody);
 
   // ============================================================
-  // Host-Authoritative Multiplayer Sync (Timer + Stones + Grails + PAMIs + Skins!)
+  // Online Lobbies & Synced Multiplayer Manager
   // ============================================================
   const party = new PartyManager({
     onStatus(txt) {
@@ -505,28 +513,20 @@ async function init() {
       let rem = remoteRobots.get(peerId);
       if (!rem) {
         const vis = createRealisticRobot(scene, { team: msg.team || 'yellow', skin: msg.skin || 'workshop' });
-        // On Host, also create a kinematic collider for the guest robot so guest pushes stones in Host's physics world!
         let rBody = null;
         if (party.isHost) {
           rBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
-          world.createCollider(RAPIER.ColliderDesc.cuboid(0.122, 0.044, 0.104).setTranslation(-0.005, 0.046, 0).setFriction(0.35), rBody);
+          world.createCollider(RAPIER.ColliderDesc.cuboid(0.116, 0.042, 0.098).setTranslation(-0.005, 0.046, 0).setFriction(0.25).setRestitution(0.0), rBody);
         }
         rem = { vis, target: msg, skin: msg.skin || 'workshop', chassisBody: rBody };
         remoteRobots.set(peerId, rem);
       }
-      if (msg.skin && msg.skin !== rem.skin) {
-        rem.skin = msg.skin;
-        rem.vis.applySkin(msg.skin, msg.team || 'yellow');
-      }
+      if (msg.skin && msg.skin !== rem.skin) { rem.skin = msg.skin; rem.vis.applySkin(msg.skin, msg.team || 'yellow'); }
       rem.target = msg;
     },
-    // GUEST receives full Host-Authoritative world snapshot (Timer + Stones + Grails + PAMIs + Scores!)
     onWorldSnapshot(snap) {
       if (party.isHost) return;
-      state.timeLeft = snap.t;
-      state.blueScore = snap.bs;
-      state.yellowScore = snap.ys;
-      state.pamisLaunched = !!snap.pl;
+      state.timeLeft = snap.t; state.blueScore = snap.bs; state.yellowScore = snap.ys; state.pamisLaunched = !!snap.pl;
       if (snap.st && snap.st.length === stones.length) {
         for (let i = 0; i < stones.length; i++) {
           if (state.carried && state.carried.kind === 'stone' && state.carried.idx === i) continue;
@@ -549,12 +549,13 @@ async function init() {
         for (let i = 0; i < pamis.length; i++) {
           const d = snap.pm[i];
           pamis[i].x = d[0]; pamis[i].z = d[1]; pamis[i].yaw = d[2];
-          pamis[i].vis.group.position.set(d[0], 0, d[1]);
-          pamis[i].vis.group.rotation.y = d[2];
+          pamis[i].vis.group.position.set(d[0], 0, d[1]); pamis[i].vis.group.rotation.y = d[2];
         }
       }
     }
   });
+
+  spawnGameElements();
 
   const urlParty = new URLSearchParams(window.location.search).get('party');
   if (urlParty) {
@@ -563,7 +564,7 @@ async function init() {
   }
 
   // ============================================================
-  // Official Rulebook Scoring Engine (Both Teams: Stones + Towers + Walls + Grail Elevation + PAMIs!)
+  // Scoring & Match Lifecycle
   // ============================================================
   function evaluateTeamScore(team) {
     const z = RAMPART_ZONES[team];
@@ -572,7 +573,7 @@ async function init() {
     const towerHit = z.towers.map(() => 0);
 
     for (const st of stones) {
-      if (state.carried && state.carried.item === st) continue;
+      if ((state.carried && state.carried.item === st) || (cpuBot && cpuBot.carried && cpuBot.carried.stone === st)) continue;
       const p = st.body.translation(), r = st.body.rotation();
       const q = new THREE.Quaternion(r.x, r.y, r.z, r.w);
       const isUpright = Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(q).y) > 0.78;
@@ -594,7 +595,6 @@ async function init() {
     for (const t of towerHit) towers += t;
     for (const c of wallCounts) if (c >= 3) wallsBuilt++;
 
-    // Grail Scoring ("I have the real one!"): +5 safe in courtyard, +15 bonus if elevated > 0.12 m!
     const gr = grails.find(g => g.team === team);
     let grailPts = 0, grailStatus = 'OUTSIDE';
     if (gr) {
@@ -605,15 +605,12 @@ async function init() {
         if (gp.y >= 0.125) {
           grailPts = 20; grailStatus = 'ELEVATED (+20)';
           if (!gr.elevatedNotified && team === state.team && state.phase === 'playing') {
-            gr.elevatedNotified = true;
-            spawnPopup('👑 +15 GRAIL ELEVATED!', '#facc15');
-            sfx.scoreUp();
+            gr.elevatedNotified = true; spawnPopup('👑 +15 GRAIL ELEVATED!', '#facc15'); sfx.scoreUp();
           }
         }
       }
     }
 
-    // PAMI Scoring: +5 pts for each PAMI of this team that reached the enemy moat!
     let pamiPts = 0;
     for (const pm of pamis) {
       if (pm.team !== team) continue;
@@ -626,13 +623,20 @@ async function init() {
     return { stonesInRampart, towers, wallsBuilt, grailPts, grailStatus, pamiPts, liveTotal };
   }
 
-  // ============================================================
-  // Match Lifecycle
-  // ============================================================
   const menuOv = document.getElementById('menuOverlay');
   const pauseOv = document.getElementById('pauseOverlay');
   const endOv = document.getElementById('endOverlay');
   const phasePill = document.getElementById('phasePill');
+  const gameBar = document.getElementById('gameBar');
+  const hudTel = document.getElementById('hudTel');
+  const hudKeys = document.getElementById('hudKeys');
+  const cdBanner = document.getElementById('countdownBanner');
+
+  function setHudVisible(vis) {
+    gameBar.classList.toggle('hidden', !vis);
+    hudTel.style.display = vis ? 'flex' : 'none';
+    hudKeys.style.display = vis ? 'block' : 'none';
+  }
 
   function placeRobotAtStart() {
     state.rx = state.team === 'blue' ? 1.20 : -1.20;
@@ -643,6 +647,8 @@ async function init() {
     state.boostTimer = 0; state.shakeTimer = 0;
     if (state.vacuumOn) toggleVacuum();
     myRobot.applySkin(state.skin, state.team);
+    myRobot.root.position.set(state.rx, 0, state.rz);
+    myRobot.root.rotation.y = state.yaw;
     document.getElementById('sExplode').value = 0;
     syncUI();
   }
@@ -654,51 +660,77 @@ async function init() {
     placeRobotAtStart();
     state.timeLeft = 100.0; state.lastBeepSec = 11;
     state.blueScore = 0; state.yellowScore = 0; state.arcadeScore = 0; state.prevMyScore = 0;
-    state.demo = false; document.getElementById('btnDemo').textContent = '▶ Auto Pick & Flip';
-    state.phase = 'playing'; state.camMode = 'follow';
+    state.demo = false; document.getElementById('btnDemo').textContent = '▶ Auto Pick';
+    state.camMode = 'follow';
     menuOv.classList.add('hidden'); pauseOv.classList.add('hidden'); endOv.classList.add('hidden');
     phasePill.style.display = 'none';
+    setHudVisible(true);
+
+    // Update scoreboard labels to show CPU if active
+    document.getElementById('lblBlue').textContent = (cpuBot && cpuBot.team === 'blue') ? `CPU (${state.cpuDiff})` : 'Blue';
+    document.getElementById('lblYellow').textContent = (cpuBot && cpuBot.team === 'yellow') ? `CPU (${state.cpuDiff})` : 'Yellow';
+
     const dir = state.team === 'blue' ? 1 : -1;
     controls.enableDamping = false;
     controls.target.set(state.rx - 0.12*dir, 0.14, 0);
     camera.position.set(state.rx + 0.72*dir, 0.68, 0.78);
     controls.update();
     controls.enableDamping = true;
-    sfx.beep(true);
+
+    // 3.. 2.. 1.. GO! Countdown
+    state.phase = 'countdown';
+    state.countdown = 2.6;
+    cdBanner.style.display = 'flex';
+    cdBanner.textContent = '3';
+    sfx.beep(false);
   }
 
   function finishMatch() {
     state.phase = 'ended';
     sfx.stopContinuous(); sfx.buzzer();
     phasePill.style.display = 'none';
-    const b = evaluateTeamScore(state.team);
+    const myEv = evaluateTeamScore(state.team);
+    const oppTeam = state.team === 'blue' ? 'yellow' : 'blue';
+    const oppEv = evaluateTeamScore(oppTeam);
     const z = RAMPART_ZONES[state.team];
     const inThrone = Math.abs(state.rx - z.throne.x) < z.throne.hx && Math.abs(state.rz - z.throne.z) < z.throne.hz;
     const returnPts = inThrone ? 10 : 0;
-    const total = Math.max(0, b.stonesInRampart + b.towers*5 + b.wallsBuilt*5 + b.grailPts + b.pamiPts + returnPts + state.arcadeScore);
+    const myTotal = Math.max(0, myEv.stonesInRampart + myEv.towers*5 + myEv.wallsBuilt*5 + myEv.grailPts + myEv.pamiPts + returnPts + state.arcadeScore);
+    const oppTotal = Math.max(0, oppEv.stonesInRampart + oppEv.towers*5 + oppEv.wallsBuilt*5 + oppEv.grailPts + oppEv.pamiPts);
+
+    const resEl = document.getElementById('endResult');
+    if (cpuBot || party.isMultiplayer()) {
+      if (myTotal > oppTotal) { resEl.textContent = '🏆 VICTORY!'; resEl.className = 'result-banner win'; }
+      else if (myTotal < oppTotal) { resEl.textContent = '💀 DEFEAT'; resEl.className = 'result-banner lose'; }
+      else { resEl.textContent = '🤝 DRAW'; resEl.className = 'result-banner draw'; }
+    } else {
+      resEl.textContent = `${myTotal} POINTS!`; resEl.className = 'result-banner win';
+    }
+
     let isNew = false;
-    if (total > state.hiScore) { state.hiScore = total; localStorage.setItem(HI_KEY, String(total)); isNew = true; }
+    if (myTotal > state.hiScore) { state.hiScore = myTotal; localStorage.setItem(HI_KEY, String(myTotal)); isNew = true; }
     document.getElementById('hudHi').textContent = state.hiScore;
     document.getElementById('menuHi').textContent = state.hiScore;
     document.getElementById('newRecordBanner').style.display = isNew ? 'block' : 'none';
     document.getElementById('scoreBreakdown').innerHTML = `
-      <div class="sb-row"><span>Rampart Stones (${b.stonesInRampart} × 1)</span><b>+${b.stonesInRampart}</b></div>
-      <div class="sb-row"><span>Camelot Towers (${b.towers} × 5)</span><b>+${b.towers * 5}</b></div>
-      <div class="sb-row"><span>3-Stone Walls (${b.wallsBuilt} × 5)</span><b>+${b.wallsBuilt * 5}</b></div>
-      <div class="sb-row"><span>Grail (${b.grailStatus})</span><b>+${b.grailPts}</b></div>
-      <div class="sb-row"><span>PAMIs in Enemy Moats</span><b>+${b.pamiPts}</b></div>
+      <div class="sb-row"><span>Rampart Stones (${myEv.stonesInRampart} × 1)</span><b>+${myEv.stonesInRampart}</b></div>
+      <div class="sb-row"><span>Camelot Towers (${myEv.towers} × 5)</span><b>+${myEv.towers * 5}</b></div>
+      <div class="sb-row"><span>3-Stone Walls (${myEv.wallsBuilt} × 5)</span><b>+${myEv.wallsBuilt * 5}</b></div>
+      <div class="sb-row"><span>Grail (${myEv.grailStatus})</span><b>+${myEv.grailPts}</b></div>
+      <div class="sb-row"><span>PAMIs in Enemy Moats</span><b>+${myEv.pamiPts}</b></div>
       <div class="sb-row"><span>Return to Throne Room</span><b>+${returnPts}</b></div>
       ${state.mode === 'arcade' ? `<div class="sb-row"><span>Arcade Coins / Bombs</span><b>${state.arcadeScore >= 0 ? '+' : ''}${state.arcadeScore}</b></div>` : ''}
-      <div class="sb-row total"><span>FINAL SCORE</span><span>${total} PTS</span></div>
+      ${(cpuBot || party.isMultiplayer()) ? `<div class="sb-row" style="color:#f87171;"><span>Opponent Final Score</span><b>${oppTotal} PTS</b></div>` : ''}
+      <div class="sb-row total"><span>YOUR FINAL SCORE</span><span>${myTotal} PTS</span></div>
     `;
     endOv.classList.remove('hidden');
   }
 
   // ============================================================
-  // Physics Step (Zero Floor-Phasing + PAMIs + Physical Grails + Synced Multiplayer)
+  // Physics Step
   // ============================================================
   const _q = new THREE.Quaternion();
-  let lastPoseSend = 0, lastWorldSend = 0, prevLift = -1;
+  let lastPoseSend = 0, lastWorldSend = 0, prevLift = -1, lastCdInt = 3;
 
   function getPlaqueWorldTransform() {
     myRobot.plaqueGroup.updateWorldMatrix(true, false);
@@ -725,24 +757,18 @@ async function init() {
     for (const pm of pamis) {
       if (pm.done) continue;
       const wp = pm.waypoints[pm.wpIdx];
-      const dx = wp[0] - pm.x, dz = wp[1] - pm.z;
-      const d = Math.hypot(dx, dz);
+      const dx = wp[0] - pm.x, dz = wp[1] - pm.z, d = Math.hypot(dx, dz);
       if (d < 0.04) {
         pm.wpIdx++;
         if (pm.wpIdx >= pm.waypoints.length) {
           pm.done = true;
           if (pm.team === state.team) { spawnPopup('⚔️ +5 PAMI MOAT!', '#fbbf24'); sfx.scoreUp(); }
-          continue;
         }
       } else {
         const spd = 0.24;
-        pm.x += (dx / d) * spd * dt;
-        pm.z += (dz / d) * spd * dt;
-        pm.yaw = Math.atan2(-dz, dx);
-        pm.vis.group.position.set(pm.x, 0, pm.z);
-        pm.vis.group.rotation.y = pm.yaw;
-        pm.vis.wheels[0].rotation.z -= 10 * dt;
-        pm.vis.wheels[1].rotation.z -= 10 * dt;
+        pm.x += (dx/d)*spd*dt; pm.z += (dz/d)*spd*dt; pm.yaw = Math.atan2(-dz, dx);
+        pm.vis.group.position.set(pm.x, 0, pm.z); pm.vis.group.rotation.y = pm.yaw;
+        pm.vis.wheels[0].rotation.z -= 10*dt; pm.vis.wheels[1].rotation.z -= 10*dt;
         pm.body.setNextKinematicTranslation({ x: pm.x, y: 0.04, z: pm.z });
       }
     }
@@ -759,17 +785,14 @@ async function init() {
 
     const bSeal = document.getElementById('bSeal');
     if (state.carried) { bSeal.className='badge ok'; bSeal.textContent='LOCKED'; }
-    else if (state.sealCandidate) { bSeal.className='badge ok'; bSeal.textContent='SEAL READY (SPACE)'; }
+    else if (state.sealCandidate) { bSeal.className='badge ok'; bSeal.textContent='SEAL READY'; }
     else { bSeal.className='badge warn'; bSeal.textContent='NO CONTACT'; }
 
-    document.getElementById('tServo').textContent = `${reqKgCm.toFixed(2)} / ${srv.stall.toFixed(1)} kg·cm`;
-    document.getElementById('tVac').textContent = state.vacuumOn ? `${fVacN.toFixed(1)} N` : '0.0 N (OFF)';
+    document.getElementById('tServo').textContent = `${reqKgCm.toFixed(2)} / ${srv.stall.toFixed(1)}`;
     document.getElementById('tCarry').textContent = state.carried ? state.carried.item.id : 'None';
 
-    // Only Host (or Solo) computes authoritative scores; Guest displays Host's synced scores!
     if (!party.isMultiplayer() || party.isHost) {
-      const bEv = evaluateTeamScore('blue');
-      const yEv = evaluateTeamScore('yellow');
+      const bEv = evaluateTeamScore('blue'), yEv = evaluateTeamScore('yellow');
       state.blueScore = Math.max(0, bEv.liveTotal);
       state.yellowScore = Math.max(0, yEv.liveTotal);
       const myEv = state.team === 'blue' ? bEv : yEv;
@@ -805,49 +828,65 @@ async function init() {
   function stepDemo(dt) {
     state.demoT += dt;
     const isBlue = state.team === 'blue', dir = isBlue ? 1 : -1;
-    if (!state.demoStone) {
-      state.demoStone = stones.find(s => Math.abs(s.body.translation().x) < 0.05 && s.body.translation().z < -0.4 && s.body.translation().y > 0.22) || stones[0];
-    }
+    if (!state.demoStone) state.demoStone = stones.find(s => Math.abs(s.body.translation().x) < 0.05 && s.body.translation().z < -0.4 && s.body.translation().y > 0.22) || stones[0];
     const st = state.demoStone, sp = st.body.translation(), targetYaw = isBlue ? Math.PI : 0;
     if (state.demoPhase === 0) {
       if (state.vacuumOn) toggleVacuum();
-      state.liftMm += (278 - state.liftMm) * 4 * dt; state.flipDeg += (0 - state.flipDeg) * 5 * dt;
+      state.liftMm += (278 - state.liftMm)*4*dt; state.flipDeg += (0 - state.flipDeg)*5*dt;
       const dx = (sp.x + 0.205*dir) - state.rx, dz = sp.z - state.rz;
-      state.vx = Math.max(-0.46, Math.min(0.46, -dx*dir * 2.3)); state.vz = Math.max(-0.46, Math.min(0.46, -dz*dir * 2.3));
-      state.omega = (targetYaw - state.yaw) * 3.0;
+      state.vx = Math.max(-0.46, Math.min(0.46, -dx*dir*2.3)); state.vz = Math.max(-0.46, Math.min(0.46, -dz*dir*2.3));
+      state.omega = (targetYaw - state.yaw)*3.0;
       if (Math.hypot(dx, dz) < 0.016) { state.vx = state.vz = state.omega = 0; state.demoPhase = 1; state.demoT = 0; }
     } else if (state.demoPhase === 1) {
-      const targetLift = Math.max(0, (sp.y + 0.055 + (state.cupHMm + state.plateTMm/2)/1000 - 0.072) * 1000);
-      state.liftMm += (targetLift - state.liftMm) * 5 * dt;
+      const targetLift = Math.max(0, (sp.y + 0.055 + (state.cupHMm + state.plateTMm/2)/1000 - 0.072)*1000);
+      state.liftMm += (targetLift - state.liftMm)*5*dt;
       if (state.demoT > 0.35 && !state.vacuumOn) toggleVacuum();
       if (state.carried && state.demoT > 0.8) { state.demoPhase = 2; state.demoT = 0; }
     } else if (state.demoPhase === 2) {
-      state.liftMm += (275 - state.liftMm) * 4 * dt;
+      state.liftMm += (275 - state.liftMm)*4*dt;
       const dx = (0.85*dir) - state.rx, dz = -0.24 - state.rz;
-      state.vx = Math.max(-0.40, Math.min(0.40, -dx*dir * 2.0)); state.vz = Math.max(-0.40, Math.min(0.40, -dz*dir * 2.0));
+      state.vx = Math.max(-0.40, Math.min(0.40, -dx*dir*2.0)); state.vz = Math.max(-0.40, Math.min(0.40, -dz*dir*2.0));
       if (Math.hypot(dx, dz) < 0.02) { state.vx = state.vz = 0; state.demoPhase = 3; state.demoT = 0; }
     } else if (state.demoPhase === 3) {
-      state.flipDeg = Math.min(90, state.flipDeg + 115 * dt);
+      state.flipDeg = Math.min(90, state.flipDeg + 115*dt);
       if (state.flipDeg >= 89.5 && state.demoT > 1.0) { if (state.vacuumOn) toggleVacuum(); state.demoPhase = 4; state.demoT = 0; }
     } else if (state.demoPhase === 4) {
-      state.vx = -0.24; state.flipDeg = Math.max(0, state.flipDeg - 115 * dt);
-      if (state.demoT > 1.0) { state.vx = 0; state.demo = false; state.demoStone = null; document.getElementById('btnDemo').textContent = '▶ Auto Pick & Flip'; }
+      state.vx = -0.24; state.flipDeg = Math.max(0, state.flipDeg - 115*dt);
+      if (state.demoT > 1.0) { state.vx = 0; state.demo = false; state.demoStone = null; document.getElementById('btnDemo').textContent = '▶ Auto Pick'; }
     }
     syncUI();
   }
 
   function step(dt, now) {
+    motes.rotation.y = now * 0.00004;
+
     if (state.phase === 'menu') {
-      const a = now * 0.00018;
-      camera.position.set(Math.cos(a)*2.45, 1.35, Math.sin(a)*2.15);
-      controls.target.set(0, 0.08, 0); controls.update(); updateRobotLCD(now);
+      // Dramatic home screen showcase camera orbiting the robot & Camelot arena!
+      const a = now * 0.00022;
+      camera.position.set(1.20 + Math.cos(a) * 1.15, 0.55 + Math.sin(a * 0.7) * 0.12, Math.sin(a) * 1.15);
+      controls.target.set(0.85, 0.16, 0.0);
+      controls.update();
+      updateRobotLCD(now);
       return;
     }
+
+    if (state.phase === 'countdown') {
+      state.countdown -= dt;
+      const n = Math.ceil(state.countdown);
+      if (n !== lastCdInt && n > 0) { lastCdInt = n; cdBanner.textContent = String(n); sfx.beep(false); }
+      if (state.countdown <= 0) {
+        cdBanner.textContent = 'GO!'; sfx.beep(true);
+        state.phase = 'playing';
+        setTimeout(() => { cdBanner.style.display = 'none'; }, 550);
+      }
+      controls.update();
+      return;
+    }
+
     if (state.phase !== 'playing') { controls.update(); return; }
 
     const isAuthority = !party.isMultiplayer() || party.isHost;
 
-    // Authoritative 100s Countdown + Automatic PAMI Launch at t = 15.0s (85th second!)
     if (state.mode !== 'free' && isAuthority) {
       state.timeLeft = Math.max(0, state.timeLeft - dt);
       if (state.timeLeft <= 15.0 && !state.pamisLaunched) {
@@ -875,7 +914,6 @@ async function init() {
       state.vx    += (fwd * 0.54 * speedMult - state.vx) * acc;
       state.vz    += (-str * 0.54 * speedMult - state.vz) * acc;
       state.omega += (rot * 2.25 - state.omega) * acc;
-
       if (k['r']) { state.liftMm  = Math.min(280, state.liftMm + 155 * dt); sfx.stepClick(); }
       if (k['f']) { state.liftMm  = Math.max(0,   state.liftMm - 155 * dt); sfx.stepClick(); }
       if (k['t']) { state.flipDeg = Math.min(180, state.flipDeg + 140 * dt); sfx.servoZip(); }
@@ -896,7 +934,7 @@ async function init() {
     state.wheelAng[3] += ((state.vx + state.vz + state.omega*L)/rW) * dt;
     for (let i = 0; i < 4; i++) myRobot.wheelGroups[i].rotation.z = -state.wheelAng[i];
 
-    // Plaque Top-of-Stone & Top-of-Grail Lift Stop (+4mm clean clearance so plaque never crushes blocks into floor!)
+    // Plaque Top-of-Stone & Top-of-Grail Lift Stop
     const plaqueWorldX = state.rx + 0.205 * c, plaqueWorldZ = state.rz - 0.205 * s;
     let floorStopY = 0.006;
     if (!state.carried) {
@@ -959,8 +997,8 @@ async function init() {
             if (state.carried && state.carried.item === st) continue;
             const sp = st.body.translation(), dx = sp.x - bomb.x, dz = sp.z - bomb.z, d = Math.hypot(dx, dz);
             if (d < 0.75 && d > 0.01) {
-              const str = (1.0 - d/0.75) * 0.32;
-              st.body.applyImpulse({ x: (dx/d)*str, y: str*0.85, z: (dz/d)*str }, true);
+              const str = (1.0 - d/0.75) * 0.30;
+              st.body.applyImpulse({ x: (dx/d)*str, y: str*0.8, z: (dz/d)*str }, true);
             }
           }
         }
@@ -981,21 +1019,23 @@ async function init() {
       }
     }
 
-    // Vacuum Pickup for BOTH Stones AND Grails!
+    // Step Autonomous CPU Opponent!
+    if (cpuBot) {
+      cpuBot.step(dt, stones, state.carried ? state.carried.item : null, arcadeCoins, state.mode);
+    }
+
+    // Vacuum Pickup for Stones & Grails
     const tel = updateTelemetry();
     const objWeightN = (state.massG / 1000) * 9.81;
     state.sealCandidate = null;
     let reticleY = 0.003;
 
     if (state.carried) {
-      if (!state.vacuumOn || tel.fVacN < objWeightN * 1.05) {
-        releaseCarried();
-      } else {
+      if (!state.vacuumOn || tel.fVacN < objWeightN * 1.05) releaseCarried();
+      else {
         const halfH = state.carried.kind === 'grail' ? 0.050 : 0.055;
         const stQuat = pWorld.quat.clone().multiply(state.carried.relQuat);
-        const minCenterY = state.carried.kind === 'grail'
-          ? 0.052
-          : orientedBoxHalfHeight(stQuat, 0.16, 0.055, 0.055) + 0.002;
+        const minCenterY = state.carried.kind === 'grail' ? 0.052 : orientedBoxHalfHeight(stQuat, 0.16, 0.055, 0.055) + 0.002;
         const targetPos = pWorld.tipPos.clone().addScaledVector(pWorld.normal, halfH);
         targetPos.y = Math.max(minCenterY, targetPos.y);
         state.carried.item.body.setNextKinematicTranslation({ x: targetPos.x, y: targetPos.y, z: targetPos.z });
@@ -1004,6 +1044,7 @@ async function init() {
     } else {
       let bestDist = 0.046;
       stones.forEach((st, idx) => {
+        if (cpuBot && cpuBot.carried && cpuBot.carried.stone === st) return;
         const p = st.body.translation();
         const horiz = Math.hypot(pWorld.tipPos.x - p.x, pWorld.tipPos.z - p.z);
         if (horiz < 0.14 && p.y + 0.055 < pWorld.tipPos.y + 0.04) reticleY = Math.max(reticleY, p.y + 0.057);
@@ -1033,7 +1074,7 @@ async function init() {
     reticle.position.set(pWorld.tipPos.x, reticleY, pWorld.tipPos.z);
     reticle.material.color.setHex(state.carried || state.sealCandidate ? 0x10b981 : 0x38bdf8);
 
-    // On Host: apply remote guest robot's collider + guest's carried stone directly into authoritative world!
+    // Host applies remote guest collider & carried object
     if (party.isHost) {
       for (const rem of remoteRobots.values()) {
         const t = rem.target;
@@ -1056,51 +1097,43 @@ async function init() {
       }
     }
 
-    // Step Autonomous PAMIs (on Host or Solo)
     if (isAuthority) stepPamis(dt);
 
-    // Step Rapier3D Physics
     world.timestep = dt;
     world.step();
 
-    // MATHEMATICAL ANTI-FLOOR-PHASE CLAMP + Velocity Clamp on ALL 30 Stones & Both Grails!
+    // Anti-Floor-Phase & Velocity Clamp
     for (const st of stones) {
-      if (!(state.carried && state.carried.item === st)) {
+      const held = (state.carried && state.carried.item === st) || (cpuBot && cpuBot.carried && cpuBot.carried.stone === st);
+      if (!held) {
         const t = st.body.translation(), r = st.body.rotation(), lv = st.body.linvel();
         const minCenterY = orientedBoxHalfHeight(r, 0.16, 0.055, 0.055);
         if (t.y < minCenterY) {
           st.body.setTranslation({ x: t.x, y: minCenterY, z: t.z }, true);
-          if (lv.y < 0) st.body.setLinvel({ x: lv.x * 0.85, y: 0, z: lv.z * 0.85 }, true);
+          if (lv.y < 0) st.body.setLinvel({ x: lv.x*0.85, y: 0, z: lv.z*0.85 }, true);
         }
         const spd = Math.hypot(lv.x, lv.y, lv.z);
-        if (spd > 1.5) { const sc = 1.5 / spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, true); }
-        const av = st.body.angvel();
-        const aspd = Math.hypot(av.x, av.y, av.z);
-        if (aspd > 3.0) { const asc = 3.0 / aspd; st.body.setAngvel({ x: av.x*asc, y: av.y*asc, z: av.z*asc }, true); }
+        if (spd > 1.5) { const sc = 1.5/spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, true); }
+        const av = st.body.angvel(), aspd = Math.hypot(av.x, av.y, av.z);
+        if (aspd > 3.0) { const asc = 3.0/aspd; st.body.setAngvel({ x: av.x*asc, y: av.y*asc, z: av.z*asc }, true); }
       }
       const t = st.body.translation(), r = st.body.rotation();
-      st.mesh.position.set(t.x, t.y, t.z);
-      st.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+      st.mesh.position.set(t.x, t.y, t.z); st.mesh.quaternion.set(r.x, r.y, r.z, r.w);
     }
     for (const gr of grails) {
       if (!(state.carried && state.carried.item === gr)) {
         const t = gr.body.translation(), lv = gr.body.linvel();
-        if (t.y < 0.050) {
-          gr.body.setTranslation({ x: t.x, y: 0.050, z: t.z }, true);
-          if (lv.y < 0) gr.body.setLinvel({ x: lv.x * 0.85, y: 0, z: lv.z * 0.85 }, true);
-        }
+        if (t.y < 0.050) { gr.body.setTranslation({ x: t.x, y: 0.050, z: t.z }, true); if (lv.y < 0) gr.body.setLinvel({ x: lv.x*0.85, y: 0, z: lv.z*0.85 }, true); }
       }
       const t = gr.body.translation(), r = gr.body.rotation();
-      gr.mesh.position.set(t.x, t.y, t.z);
-      gr.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+      gr.mesh.position.set(t.x, t.y, t.z); gr.mesh.quaternion.set(r.x, r.y, r.z, r.w);
     }
     for (const b of balls) {
       const t = b.body.translation(), r = b.body.rotation();
       b.mesh.position.set(t.x, t.y, t.z); b.mesh.quaternion.set(r.x, r.y, r.z, r.w);
     }
 
-    // Multiplayer Network Sync:
-    // 1. Both Host & Guest send their own Robot Pose + Skin + Carried Object at 25 Hz
+    // Multiplayer Sync
     if (now - lastPoseSend > 40 && party.isMultiplayer()) {
       lastPoseSend = now;
       let carry = null;
@@ -1108,32 +1141,18 @@ async function init() {
         const ct = state.carried.item.body.translation(), cr = state.carried.item.body.rotation();
         carry = { kind: state.carried.kind, idx: state.carried.idx, x: +ct.x.toFixed(3), y: +ct.y.toFixed(3), z: +ct.z.toFixed(3), qx: +cr.x.toFixed(3), qy: +cr.y.toFixed(3), qz: +cr.z.toFixed(3), qw: +cr.w.toFixed(3) };
       }
-      party.sendPose({
-        team: state.team, skin: state.skin, rx: +state.rx.toFixed(3), rz: +state.rz.toFixed(3), yaw: +state.yaw.toFixed(3),
-        liftMm: Math.round(state.liftMm), flipDeg: Math.round(state.flipDeg), vacuumOn: state.vacuumOn, carry
-      });
+      party.sendPose({ team: state.team, skin: state.skin, rx: +state.rx.toFixed(3), rz: +state.rz.toFixed(3), yaw: +state.yaw.toFixed(3), liftMm: Math.round(state.liftMm), flipDeg: Math.round(state.flipDeg), vacuumOn: state.vacuumOn, carry });
     }
-    // 2. Host broadcasts authoritative World Snapshot (Timer + 30 Stones + 2 Grails + 4 PAMIs + Scores) at 16 Hz!
     if (party.isHost && party.isMultiplayer() && now - lastWorldSend > 60) {
       lastWorldSend = now;
       party.sendWorldSnapshot({
-        t: +state.timeLeft.toFixed(2),
-        bs: state.blueScore,
-        ys: state.yellowScore,
-        pl: state.pamisLaunched ? 1 : 0,
-        st: stones.map(s => {
-          const p = s.body.translation(), r = s.body.rotation();
-          return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)];
-        }),
-        gr: grails.map(g => {
-          const p = g.body.translation(), r = g.body.rotation();
-          return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)];
-        }),
+        t: +state.timeLeft.toFixed(2), bs: state.blueScore, ys: state.yellowScore, pl: state.pamisLaunched ? 1 : 0,
+        st: stones.map(s => { const p = s.body.translation(), r = s.body.rotation(); return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)]; }),
+        gr: grails.map(g => { const p = g.body.translation(), r = g.body.rotation(); return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)]; }),
         pm: pamis.map(pm => [+pm.x.toFixed(3), +pm.z.toFixed(3), +pm.yaw.toFixed(3)])
       });
     }
 
-    // Smooth Remote Robot Interpolation
     for (const rem of remoteRobots.values()) {
       const t = rem.target;
       rem.vis.root.position.x += (t.rx - rem.vis.root.position.x) * Math.min(1, 14*dt);
@@ -1144,7 +1163,6 @@ async function init() {
       rem.vis.setVacuumVisual(!!t.vacuumOn);
     }
 
-    // Camera Follow / Chase Cam (clamped safely above table!)
     if (state.camMode === 'follow') {
       const target = new THREE.Vector3(state.rx + 0.08*c, 0.12, state.rz - 0.08*s);
       const delta = target.clone().sub(controls.target).multiplyScalar(Math.min(1, 5.5*dt));
@@ -1160,22 +1178,20 @@ async function init() {
   }
 
   // ============================================================
-  // UI, Tabs, Skins & Controls
+  // UI Wiring
   // ============================================================
   document.getElementById('hudHi').textContent = state.hiScore;
   document.getElementById('menuHi').textContent = state.hiScore;
 
-  // Title Screen Tabs
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.nav-pill').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
     };
   });
 
-  // Robot Skin Cards
   document.querySelectorAll('.skin-card').forEach(card => {
     card.onclick = () => {
       document.querySelectorAll('.skin-card').forEach(c => c.classList.remove('active'));
@@ -1186,23 +1202,26 @@ async function init() {
     };
   });
 
-  function syncUI() {
-    document.getElementById('sLift').value = Math.round(state.liftMm);
-    document.getElementById('vLift').textContent = `${Math.round(state.liftMm)} mm`;
-    document.getElementById('sFlip').value = Math.round(state.flipDeg);
-    document.getElementById('vFlip').textContent = `${Math.round(state.flipDeg)}°`;
-    document.getElementById('vExplode').textContent = `${Math.round(state.explode*100)}%`;
-  }
+  // Public Lobbies buttons
+  document.querySelectorAll('[data-pub]').forEach(btn => {
+    btn.onclick = () => {
+      const slot = btn.dataset.pub;
+      party.joinOrHostPublic(slot, 'Player');
+      document.getElementById('inpPartyCode').value = slot;
+    };
+  });
 
-  function toggleVacuum() {
-    state.vacuumOn = !state.vacuumOn;
-    const b = document.getElementById('btnVac');
-    b.textContent = state.vacuumOn ? 'Vacuum: ON' : 'Vacuum: OFF';
-    b.className = state.vacuumOn ? 'btn vac-on' : 'btn secondary';
-    myRobot.setVacuumVisual(state.vacuumOn);
-    sfx.setVacuum(state.vacuumOn);
-    if (!state.vacuumOn) releaseCarried();
+  function setCpuBtn(d) {
+    state.cpuDiff = d;
+    document.getElementById('cpuOff').className  = 'seg-btn' + (d==='off'    ? ' active' : '');
+    document.getElementById('cpuEasy').className = 'seg-btn' + (d==='easy'   ? ' active' : '');
+    document.getElementById('cpuMed').className  = 'seg-btn' + (d==='medium' ? ' active' : '');
+    document.getElementById('cpuPro').className  = 'seg-btn' + (d==='pro'    ? ' active pro' : '');
   }
+  document.getElementById('cpuOff').onclick  = () => setCpuBtn('off');
+  document.getElementById('cpuEasy').onclick = () => setCpuBtn('easy');
+  document.getElementById('cpuMed').onclick  = () => setCpuBtn('medium');
+  document.getElementById('cpuPro').onclick  = () => setCpuBtn('pro');
 
   function setModeBtn(m) {
     state.mode = m;
@@ -1237,16 +1256,20 @@ async function init() {
   };
   document.getElementById('btnCopyInvite').onclick = () => {
     navigator.clipboard?.writeText(party.getInviteUrl());
-    document.getElementById('btnCopyInvite').textContent = '✓ Copied!';
-    setTimeout(() => document.getElementById('btnCopyInvite').textContent = '📋 Copy Link', 1500);
+    document.getElementById('btnCopyInvite').textContent = '✓ Copied';
+    setTimeout(() => document.getElementById('btnCopyInvite').textContent = '📋 Link', 1500);
   };
 
   for (const id of ['btnPlayMatch','btnPlayFromGarage','btnPlayFromParty','btnPlayAgain','btnRestartPause'])
     document.getElementById(id).onclick = () => startMatch(true);
 
+  const drawer = document.getElementById('drawer');
+  document.getElementById('btnTuning').onclick = () => drawer.classList.toggle('open');
+  document.getElementById('btnCloseDrawer').onclick = () => drawer.classList.remove('open');
+
   document.getElementById('btnResume').onclick = () => { state.phase = 'playing'; pauseOv.classList.add('hidden'); sfx.setVacuum(state.vacuumOn); };
   document.getElementById('btnBackMenu').onclick = document.getElementById('btnEndMenu').onclick = () => {
-    state.phase = 'menu'; sfx.stopContinuous();
+    state.phase = 'menu'; sfx.stopContinuous(); setHudVisible(false); drawer.classList.remove('open');
     pauseOv.classList.add('hidden'); endOv.classList.add('hidden'); menuOv.classList.remove('hidden'); phasePill.style.display = 'none';
   };
   document.getElementById('btnPause').onclick = () => {
@@ -1255,25 +1278,37 @@ async function init() {
   };
   document.getElementById('btnSfx').onclick = () => {
     sfx.enabled = !sfx.enabled;
-    document.getElementById('btnSfx').textContent = sfx.enabled ? '🔊 SFX' : '🔇 Mute';
+    document.getElementById('btnSfx').textContent = sfx.enabled ? '🔊' : '🔇';
     if (!sfx.enabled) sfx.stopContinuous(); else if (state.vacuumOn) sfx.setVacuum(true);
   };
 
+  function syncUI() {
+    document.getElementById('sLift').value = Math.round(state.liftMm);
+    document.getElementById('vLift').textContent = `${Math.round(state.liftMm)} mm`;
+    document.getElementById('sFlip').value = Math.round(state.flipDeg);
+    document.getElementById('vFlip').textContent = `${Math.round(state.flipDeg)}°`;
+    document.getElementById('vExplode').textContent = `${Math.round(state.explode*100)}%`;
+  }
+
+  function toggleVacuum() {
+    state.vacuumOn = !state.vacuumOn;
+    const b = document.getElementById('btnVac');
+    b.textContent = state.vacuumOn ? 'Vacuum: ON' : 'Vacuum: OFF';
+    b.className = state.vacuumOn ? 'btn vac-on' : 'btn secondary';
+    myRobot.setVacuumVisual(state.vacuumOn);
+    sfx.setVacuum(state.vacuumOn);
+    if (!state.vacuumOn) releaseCarried();
+  }
   document.getElementById('btnVac').onclick = toggleVacuum;
   document.getElementById('btnPamiLaunch').onclick = () => {
-    if (state.phase === 'menu') startMatch(true);
-    state.pamisLaunched = true;
-    spawnPopup('⚔️ 4 PAMIs LAUNCHED!', '#fbbf24');
-    sfx.boost();
+    state.pamisLaunched = true; spawnPopup('⚔️ 4 PAMIs LAUNCHED!', '#fbbf24'); sfx.boost();
   };
   document.getElementById('btnDemo').onclick = () => {
-    if (state.phase === 'menu') startMatch(true);
     state.demo = !state.demo; state.demoPhase = 0; state.demoT = 0; state.demoStone = null;
     if (!state.demo) state.vx = state.vz = state.omega = 0;
-    document.getElementById('btnDemo').textContent = state.demo ? '■ Stop Demo' : '▶ Auto Pick & Flip';
+    document.getElementById('btnDemo').textContent = state.demo ? '■ Stop' : '▶ Auto Pick';
   };
   document.getElementById('btnSnap').onclick = () => {
-    if (state.phase === 'menu') startMatch(true);
     state.demo = false;
     const dir = state.team === 'blue' ? 1 : -1;
     const st = stones.find(s => Math.abs(s.body.translation().x) < 0.05 && s.body.translation().z < -0.4 && s.body.translation().y > 0.22) || stones[0];
@@ -1301,8 +1336,7 @@ async function init() {
     document.getElementById('vMass').textContent = `${state.massG} g`;
     myRobot.rebuildPlaque(state);
   }
-  for (const id of ['selServo','sCupD','sCupH','sVacP','sPlateT','sMass'])
-    document.getElementById(id).oninput = onSpecChange;
+  for (const id of ['selServo','sCupD','sCupH','sVacP','sPlateT','sMass']) document.getElementById(id).oninput = onSpecChange;
 
   document.getElementById('chLayout').onclick = () => {
     state.keyLayout = state.keyLayout === 'AZERTY' ? 'QWERTY' : 'AZERTY';
