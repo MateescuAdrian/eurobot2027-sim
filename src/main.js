@@ -351,7 +351,8 @@ async function init() {
           RAPIER.RigidBodyDesc.dynamic()
             .setTranslation(q.x, y, q.z)
             .setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w })
-            .setLinearDamping(1.3).setAngularDamping(1.8).setCcdEnabled(true)
+            .setLinearDamping(2.2).setAngularDamping(2.8).setCcdEnabled(true)
+            .setSleeping(true)
         );
         world.createCollider(RAPIER.ColliderDesc.cuboid(0.16, 0.055, 0.055).setMass(massKg).setFriction(0.78).setRestitution(0.06), body);
         stones.push({ id: `Stone-${id++}`, mesh, body });
@@ -361,7 +362,7 @@ async function init() {
     for (const [team, gx] of [['blue', 1.36], ['yellow', -1.36]]) {
       const mesh = makeGrailMesh(team); scene.add(mesh);
       const body = world.createRigidBody(
-        RAPIER.RigidBodyDesc.dynamic().setTranslation(gx, 0.052, -0.17).setLinearDamping(1.4).setAngularDamping(2.0).setCcdEnabled(true)
+        RAPIER.RigidBodyDesc.dynamic().setTranslation(gx, 0.052, -0.17).setLinearDamping(2.0).setAngularDamping(2.5).setCcdEnabled(true).setSleeping(true)
       );
       world.createCollider(RAPIER.ColliderDesc.cylinder(0.050, 0.038).setMass(0.11).setFriction(0.75).setRestitution(0.10), body);
       grails.push({ id: `${team === 'blue' ? 'Blue' : 'Yellow'} Grail`, team, mesh, body, elevatedNotified: false });
@@ -1102,28 +1103,32 @@ async function init() {
     world.timestep = dt;
     world.step();
 
-    // Anti-Floor-Phase & Velocity Clamp
+    // Anti-Floor-Phase (only if genuinely dipping > 4mm below floor!) & Micro-Drift Sleep Clamp
     for (const st of stones) {
       const held = (state.carried && state.carried.item === st) || (cpuBot && cpuBot.carried && cpuBot.carried.stone === st);
-      if (!held) {
+      if (!held && !st.body.isSleeping()) {
         const t = st.body.translation(), r = st.body.rotation(), lv = st.body.linvel();
         const minCenterY = orientedBoxHalfHeight(r, 0.16, 0.055, 0.055);
-        if (t.y < minCenterY) {
-          st.body.setTranslation({ x: t.x, y: minCenterY, z: t.z }, true);
-          if (lv.y < 0) st.body.setLinvel({ x: lv.x*0.85, y: 0, z: lv.z*0.85 }, true);
+        if (t.y < minCenterY - 0.004) {
+          st.body.setTranslation({ x: t.x, y: minCenterY, z: t.z }, false);
+          if (lv.y < 0) st.body.setLinvel({ x: lv.x*0.8, y: 0, z: lv.z*0.8 }, false);
         }
         const spd = Math.hypot(lv.x, lv.y, lv.z);
-        if (spd > 1.5) { const sc = 1.5/spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, true); }
         const av = st.body.angvel(), aspd = Math.hypot(av.x, av.y, av.z);
-        if (aspd > 3.0) { const asc = 3.0/aspd; st.body.setAngvel({ x: av.x*asc, y: av.y*asc, z: av.z*asc }, true); }
+        if (spd > 1.5) { const sc = 1.5/spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, false); }
+        else if (spd < 0.015 && aspd < 0.04 && Math.abs(lv.y) < 0.01) {
+          st.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+          st.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+        }
+        if (aspd > 3.0) { const asc = 3.0/aspd; st.body.setAngvel({ x: av.x*asc, y: av.y*asc, z: av.z*asc }, false); }
       }
       const t = st.body.translation(), r = st.body.rotation();
       st.mesh.position.set(t.x, t.y, t.z); st.mesh.quaternion.set(r.x, r.y, r.z, r.w);
     }
     for (const gr of grails) {
-      if (!(state.carried && state.carried.item === gr)) {
+      if (!(state.carried && state.carried.item === gr) && !gr.body.isSleeping()) {
         const t = gr.body.translation(), lv = gr.body.linvel();
-        if (t.y < 0.050) { gr.body.setTranslation({ x: t.x, y: 0.050, z: t.z }, true); if (lv.y < 0) gr.body.setLinvel({ x: lv.x*0.85, y: 0, z: lv.z*0.85 }, true); }
+        if (t.y < 0.046) { gr.body.setTranslation({ x: t.x, y: 0.050, z: t.z }, false); if (lv.y < 0) gr.body.setLinvel({ x: lv.x*0.8, y: 0, z: lv.z*0.8 }, false); }
       }
       const t = gr.body.translation(), r = gr.body.rotation();
       gr.mesh.position.set(t.x, t.y, t.z); gr.mesh.quaternion.set(r.x, r.y, r.z, r.w);
