@@ -1,15 +1,14 @@
 import Peer from 'peerjs';
 
-// Serverless WebRTC Party Manager via PeerJS
-// Room ID format: eurobot27-party-XXXX
+// Host-Authoritative WebRTC Party Manager (Reliable Channels + Synced World & Timer!)
 export class PartyManager {
   constructor(callbacks) {
-    this.cb = callbacks; // { onStatus, onPeerState, onStartMatch, onPlayers }
+    this.cb = callbacks; // { onStatus, onPeerPose, onWorldSnapshot, onStartMatch, onPlayers }
     this.peer = null;
-    this.conns = new Map(); // peerId -> DataConnection
+    this.conns = new Map();
     this.isHost = false;
     this.roomCode = null;
-    this.players = []; // [{ id, name, team }]
+    this.players = [];
     this.myName = 'Player';
     this.myTeam = 'blue';
   }
@@ -38,21 +37,17 @@ export class PartyManager {
     this.myName = name || 'Host';
     this.myTeam = 'blue';
     this.roomCode = this._genCode();
-    const peerId = `eurobot27-party-${this.roomCode}`;
+    const peerId = `eurobot27-v4-${this.roomCode}`;
     this.cb.onStatus?.(`Creating party ${this.roomCode}...`);
 
     this.peer = new Peer(peerId, { debug: 0 });
     this.peer.on('open', () => {
       this.players = [{ id: peerId, name: this.myName, team: 'blue' }];
-      this.cb.onStatus?.(`Party ${this.roomCode} LIVE (Host - Blue)`);
+      this.cb.onStatus?.(`Party ${this.roomCode} LIVE (Host • Blue)`);
       this.cb.onPlayers?.(this.players);
     });
-    this.peer.on('connection', (conn) => {
-      this._wireConn(conn);
-    });
-    this.peer.on('error', (err) => {
-      this.cb.onStatus?.(`Party error: ${err.type || err.message}`);
-    });
+    this.peer.on('connection', (conn) => this._wireConn(conn));
+    this.peer.on('error', (err) => this.cb.onStatus?.(`Party error: ${err.type || err.message}`));
     return this.roomCode;
   }
 
@@ -68,17 +63,15 @@ export class PartyManager {
 
     this.peer = new Peer(undefined, { debug: 0 });
     this.peer.on('open', () => {
-      const hostId = `eurobot27-party-${clean}`;
-      const conn = this.peer.connect(hostId, { reliable: false });
+      const hostId = `eurobot27-v4-${clean}`;
+      const conn = this.peer.connect(hostId, { reliable: true });
       this._wireConn(conn);
       conn.on('open', () => {
         conn.send({ type: 'hello', name: this.myName, team: 'yellow' });
-        this.cb.onStatus?.(`Connected to Party ${clean} (Yellow)`);
+        this.cb.onStatus?.(`Connected to Party ${clean} (Guest • Yellow)`);
       });
     });
-    this.peer.on('error', (err) => {
-      this.cb.onStatus?.(`Join failed: ${err.type || err.message}`);
-    });
+    this.peer.on('error', (err) => this.cb.onStatus?.(`Join failed: ${err.type || err.message}`));
   }
 
   _wireConn(conn) {
@@ -97,8 +90,10 @@ export class PartyManager {
       } else if (msg.type === 'start') {
         this.cb.onStartMatch?.(msg.mode);
       } else if (msg.type === 'pose') {
-        this.cb.onPeerState?.(conn.peer, msg);
+        this.cb.onPeerPose?.(conn.peer, msg);
         if (this.isHost) this.broadcast(msg, conn.peer);
+      } else if (msg.type === 'world' && !this.isHost) {
+        this.cb.onWorldSnapshot?.(msg);
       }
     });
     conn.on('close', () => {
@@ -117,14 +112,10 @@ export class PartyManager {
     }
   }
 
-  sendPose(poseData) {
-    if (this.conns.size === 0) return;
-    this.broadcast({ type: 'pose', ...poseData });
-  }
-
-  broadcastStart(mode) {
-    if (this.isHost) this.broadcast({ type: 'start', mode });
-  }
+  isMultiplayer() { return this.conns.size > 0; }
+  sendPose(poseData) { if (this.conns.size > 0) this.broadcast({ type: 'pose', ...poseData }); }
+  sendWorldSnapshot(snap) { if (this.isHost && this.conns.size > 0) this.broadcast({ type: 'world', ...snap }); }
+  broadcastStart(mode) { if (this.isHost) this.broadcast({ type: 'start', mode }); }
 
   getInviteUrl() {
     if (!this.roomCode) return '';
