@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eurobot Junior 2027 — The Legend of Camelot (Three.js + Rapier3D Physics)</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #121721;
+    --card: #181f2c;
+    --border: #263144;
+    --text: #e6edf3;
+    --muted: #8c9db5;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    overflow: hidden;
+  }
+  #stage { position: relative; min-width: 0; overflow: hidden; background: #141923; }
+  #stage canvas { width: 100% !important; height: 100% !important; display: block; }
+
+  .hud-top {
+    position: absolute; top: 14px; left: 16px; pointer-events: none;
+    background: rgba(12, 16, 23, 0.84); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px;
+    max-width: 500px;
+  }
+  .hud-top h1 { font-size: 14px; font-weight: 650; }
+  .hud-top p { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  .hud-telemetry {
+    position: absolute; top: 14px; right: 16px; pointer-events: none;
+    background: rgba(12, 16, 23, 0.88); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px;
+    width: 256px; font-size: 11.5px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .tel-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .tel-label { color: var(--muted); }
+  .tel-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .badge.ok { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+  .badge.warn { background: rgba(245,158,11,0.18); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .badge.err { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
+
+  .hud-bot {
+    position: absolute; bottom: 14px; left: 16px; pointer-events: none;
+    font-size: 11px; color: #9ab0c9;
+    background: rgba(12, 16, 23, 0.82); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 11px;
+  }
+  .hud-bot kbd {
+    background: #1f2a3b; border: 1px solid #33435c; border-radius: 3px;
+    padding: 1px 4px; font-family: ui-monospace, monospace; font-size: 10.5px; color: #e2ecf8;
+  }
+
+  aside {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  }
+  .section {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px;
+  }
+  .section h2 {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px;
+    color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+  }
+  label.slider-lbl {
+    display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; margin-top: 6px;
+  }
+  label.slider-lbl:first-of-type { margin-top: 0; }
+  label.slider-lbl b { color: var(--accent); font-family: ui-monospace, monospace; font-size: 11.5px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  select {
+    width: 100%; background: #10161f; color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; padding: 6px 8px; font-size: 12px; margin-bottom: 6px; cursor: pointer;
+  }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .chip {
+    font-size: 11px; padding: 5px 8px; border-radius: 5px; text-align: center;
+    border: 1px solid var(--border); background: #131a24;
+    color: var(--text); cursor: pointer; user-select: none; transition: 0.12s; flex: 1 1 auto;
+  }
+  .chip:hover { border-color: #425674; }
+  .chip.active { border-color: var(--accent); background: rgba(56,189,248,0.18); color: #fff; font-weight: 600; }
+  button.btn {
+    width: 100%; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid var(--accent); background: rgba(56,189,248,0.16);
+    color: #fff; font-weight: 600; font-size: 11.5px; cursor: pointer; transition: 0.12s;
+  }
+  button.btn:hover { background: rgba(56,189,248,0.28); }
+  button.btn.vac-on { border-color: var(--green); background: rgba(16,185,129,0.24); }
+  button.btn.secondary { border-color: var(--border); background: #141b26; color: var(--text); }
+  button.btn.secondary:hover { border-color: #425674; }
+
+  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+  .dpad button {
+    padding: 6px 0; font-size: 11px; font-weight: 600; border-radius: 5px;
+    border: 1px solid var(--border); background: #121822; color: var(--text); cursor: pointer;
+  }
+  .dpad button:active { background: rgba(56,189,248,0.25); border-color: var(--accent); }
+  .specs-mini {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.6px; line-height: 1.55; color: #b9c7d9;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hud-top">
+    <h1>Eurobot Junior 2027 — Official Camelot Table + Rapier3D Physics</h1>
+    <p>Real Three.js PBR + 2048px Shadows • Official <code>eurobot.org</code> Playmat • 30 Full 6-DOF Rigid-Body Cardboard Stones + Real Plaque &amp; Chassis Colliders</p>
+  </div>
+
+  <div class="hud-telemetry">
+    <div class="tel-row"><span class="tel-label">Physics Engine</span><span class="badge ok">RAPIER3D WASM</span></div>
+    <div class="tel-row"><span class="tel-label">Plaque Seal</span><span class="badge warn" id="bSeal">NO CONTACT</span></div>
+    <div class="tel-row"><span class="tel-label">Servo Torque</span><span class="tel-val" id="tServo">0.00 / 9.4 kg·cm</span></div>
+    <div class="tel-row"><span class="tel-label">Servo Status</span><span class="badge ok" id="bServo">SAFE</span></div>
+    <div class="tel-row"><span class="tel-label">NEMA 17 Lift</span><span class="tel-val" id="tLift">0.24 / 3.5 kg·cm</span></div>
+    <div class="tel-row"><span class="tel-label">Suction Hold (4×)</span><span class="tel-val" id="tVac">0.0 N (OFF)</span></div>
+    <div class="tel-row"><span class="tel-label">Cup Clearance</span><span class="badge ok" id="bClear">OK</span></div>
+    <div class="tel-row"><span class="tel-label">Carried Stone</span><span class="tel-val" id="tCarry">None</span></div>
+  </div>
+
+  <div class="hud-bot" id="hudKeys">
+    <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Drive/Strafe &nbsp;|&nbsp;
+    <kbd>A</kbd><kbd>E</kbd> Rotate &nbsp;|&nbsp;
+    <kbd>R</kbd><kbd>F</kbd> Lift &nbsp;|&nbsp;
+    <kbd>T</kbd><kbd>G</kbd> Flip &nbsp;|&nbsp;
+    <kbd>Space</kbd> Vacuum &nbsp;|&nbsp;
+    Left-drag: Orbit • Right-drag: Pan • Scroll: Zoom
+  </div>
+</div>
+
+<aside>
+  <div class="section">
+    <h2>Simulation Actions</h2>
+    <div class="grid2">
+      <button class="btn" id="btnDemo">▶ Auto Pick &amp; Flip</button>
+      <button class="btn secondary" id="btnVac">Vacuum: OFF</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <button class="btn secondary" id="btnReset">Reset Table</button>
+      <button class="btn secondary" id="btnSnap">Snap to Quarry</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Actuator Controls</h2>
+    <label class="slider-lbl"><span>µDelta Lift Height (Z)</span><b id="vLift">140 mm</b></label>
+    <input type="range" id="sLift" min="0" max="280" step="1" value="140" />
+
+    <label class="slider-lbl"><span>Coaxial Plaque Flip (θ)</span><b id="vFlip">0°</b></label>
+    <input type="range" id="sFlip" min="0" max="180" step="1" value="0" />
+
+    <label class="slider-lbl"><span>Exploded Sandwich View</span><b id="vExplode">0%</b></label>
+    <input type="range" id="sExplode" min="0" max="100" step="1" value="0" />
+  </div>
+
+  <div class="section">
+    <h2>Mecanum Drive <span class="chip active" id="chLayout" style="padding:2px 6px;font-size:9.5px;flex:0 0 auto;">AZERTY</span></h2>
+    <div class="dpad">
+      <button id="padRotL">⟲ A</button>
+      <button id="padFwd">▲ Z</button>
+      <button id="padRotR">⟳ E</button>
+      <button id="padLeft">◀ Q</button>
+      <button id="padBack">▼ S</button>
+      <button id="padRight">▶ D</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Servo &amp; Suction Specs</h2>
+    <select id="selServo">
+      <option value="mg996r" selected>MG996R (9.4–11 kg·cm, 55g, 180°, 25T)</option>
+      <option value="ds3218">DS3218 20kg (20.5 kg·cm, 60g, 270°, 25T)</option>
+      <option value="mg92b">TowerPro MG92B (3.5 kg·cm, 13.8g, Micro)</option>
+      <option value="ad002">Adeept AD002 / MG90S (2.0 kg·cm, 13g)</option>
+      <option value="generic6">Generic 6 kg·cm Servo (6.0 kg·cm, 42g)</option>
+    </select>
+
+    <label class="slider-lbl"><span>Suction Cup Ø (4× cups)</span><b id="vCupD">25 mm</b></label>
+    <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
+
+    <label class="slider-lbl"><span>Cup Compressed Height</span><b id="vCupH">18 mm</b></label>
+    <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
+
+    <label class="slider-lbl"><span>Vacuum Pump Pressure</span><b id="vVacP">-55 kPa</b></label>
+    <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
+
+    <label class="slider-lbl"><span>Plaque Thickness (T)</span><b id="vPlateT">4.0 mm</b></label>
+    <input type="range" id="sPlateT" min="3" max="5" step="0.5" value="4" />
+
+    <label class="slider-lbl"><span>Stone Mass (2027 = 90 g)</span><b id="vMass">90 g</b></label>
+    <input type="range" id="sMass" min="50" max="400" step="10" value="90" />
+  </div>
+
+  <div class="section">
+    <h2>Camera Views</h2>
+    <div class="row">
+      <div class="chip active" data-cam="follow">Follow Robot</div>
+      <div class="chip" data-cam="plaque">Coaxial Plaque</div>
+      <div class="chip" data-cam="lift">µDelta Holder</div>
+      <div class="chip" data-cam="side">Clearance Side</div>
+      <div class="chip" data-cam="top">Full 3×2m Table</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Official 2027 Assets</h2>
+    <div class="specs-mini">
+      • Playmat: Official 2027 table_FINALE_1.0<br>
+      • Stones: 30× 320×110×110 mm (ArUco #13)<br>
+      • Physics: 6-DOF Rapier3D (tumbling/stacking)<br>
+      • Holder: Your real uDelta_eM4_M5_Holder.stl<br>
+      • Storage: ~76 MB total (&lt; 0.08 GB)
+    </div>
+  </div>
+</aside>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
