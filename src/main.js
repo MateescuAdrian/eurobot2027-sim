@@ -700,11 +700,11 @@ async function init() {
 
     const resEl = document.getElementById('endResult');
     if (cpuBot || party.isMultiplayer()) {
-      if (myTotal > oppTotal) { resEl.textContent = '🏆 VICTORY!'; resEl.className = 'result-banner win'; }
-      else if (myTotal < oppTotal) { resEl.textContent = '💀 DEFEAT'; resEl.className = 'result-banner lose'; }
-      else { resEl.textContent = '🤝 DRAW'; resEl.className = 'result-banner draw'; }
+      if (myTotal > oppTotal) { resEl.textContent = 'VICTORY'; resEl.className = 'result-banner win'; }
+      else if (myTotal < oppTotal) { resEl.textContent = 'DEFEAT'; resEl.className = 'result-banner lose'; }
+      else { resEl.textContent = 'DRAW'; resEl.className = 'result-banner draw'; }
     } else {
-      resEl.textContent = `${myTotal} POINTS!`; resEl.className = 'result-banner win';
+      resEl.textContent = `${myTotal} PTS`; resEl.className = 'result-banner win';
     }
 
     let isNew = false;
@@ -1021,7 +1021,7 @@ async function init() {
 
     // Step Autonomous CPU Opponent!
     if (cpuBot) {
-      cpuBot.step(dt, stones, state.carried ? state.carried.item : null, arcadeCoins, state.mode);
+      cpuBot.step(dt, stones, state.carried ? state.carried.item : null, arcadeCoins, state.mode, state.timeLeft);
     }
 
     // Vacuum Pickup for Stones & Grails
@@ -1183,9 +1183,9 @@ async function init() {
   document.getElementById('hudHi').textContent = state.hiScore;
   document.getElementById('menuHi').textContent = state.hiScore;
 
-  document.querySelectorAll('.nav-pill').forEach(btn => {
+  document.querySelectorAll('.nav-tab').forEach(btn => {
     btn.onclick = () => {
-      document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
@@ -1256,8 +1256,8 @@ async function init() {
   };
   document.getElementById('btnCopyInvite').onclick = () => {
     navigator.clipboard?.writeText(party.getInviteUrl());
-    document.getElementById('btnCopyInvite').textContent = '✓ Copied';
-    setTimeout(() => document.getElementById('btnCopyInvite').textContent = '📋 Link', 1500);
+    document.getElementById('btnCopyInvite').textContent = 'Copied';
+    setTimeout(() => document.getElementById('btnCopyInvite').textContent = 'Copy Link', 1500);
   };
 
   for (const id of ['btnPlayMatch','btnPlayFromGarage','btnPlayFromParty','btnPlayAgain','btnRestartPause'])
@@ -1278,7 +1278,7 @@ async function init() {
   };
   document.getElementById('btnSfx').onclick = () => {
     sfx.enabled = !sfx.enabled;
-    document.getElementById('btnSfx').textContent = sfx.enabled ? '🔊' : '🔇';
+    document.getElementById('btnSfx').textContent = sfx.enabled ? 'SFX ON' : 'SFX OFF';
     if (!sfx.enabled) sfx.stopContinuous(); else if (state.vacuumOn) sfx.setVacuum(true);
   };
 
@@ -1306,7 +1306,7 @@ async function init() {
   document.getElementById('btnDemo').onclick = () => {
     state.demo = !state.demo; state.demoPhase = 0; state.demoT = 0; state.demoStone = null;
     if (!state.demo) state.vx = state.vz = state.omega = 0;
-    document.getElementById('btnDemo').textContent = state.demo ? '■ Stop' : '▶ Auto Pick';
+    document.getElementById('btnDemo').textContent = state.demo ? 'Stop Auto' : 'Auto Pick';
   };
   document.getElementById('btnSnap').onclick = () => {
     state.demo = false;

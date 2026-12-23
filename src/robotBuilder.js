@@ -11,13 +11,13 @@ export const SERVOS = {
 
 export const SKINS = {
   workshop: {
-    name: 'Real Workshop (Photo)',
-    deckColor: 0xe6f5ff, deckOpacity: 0.30, edgeColor: 0xbfe6ff,
-    wheelRim: 0xf4ca1b, ttBody: 0xf4ca1b, carriage: 0xa86f4c, holder: 0x0ec292,
+    name: 'Real Workshop',
+    deckColor: 0xe6f4ff, deckOpacity: 0.28, edgeColor: 0xc2e2f8,
+    wheelRim: 0xf4c818, ttBody: 0xf4c818, carriage: 0xa66e4b, holder: 0x0ec292,
     clamp: 0x249fb8, bracket: 0x6f55c8, fork: 0xed6f24, plaque: null
   },
   knight: {
-    name: 'Camelot Royal Gold',
+    name: 'Camelot Royal',
     deckColor: 0x1a1d24, deckOpacity: 0.94, edgeColor: 0xf6c93b,
     wheelRim: 0xf6c93b, ttBody: 0x222630, carriage: 0xd9a838, holder: 0xf6c93b,
     clamp: 0x252a36, bracket: 0xb8860b, fork: 0xf6c93b, plaque: 0x1e293b
@@ -29,10 +29,10 @@ export const SKINS = {
     clamp: 0x1f242d, bracket: 0xb91c1c, fork: 0xef4444, plaque: 0x1f242d
   },
   neon: {
-    name: 'Cyber Neon',
-    deckColor: 0xf1f5f9, deckOpacity: 0.90, edgeColor: 0x22d3ee,
-    wheelRim: 0x06b6d4, ttBody: 0xe2e8f0, carriage: 0xd946ef, holder: 0x22d3ee,
-    clamp: 0x0ea5e9, bracket: 0xc026d3, fork: 0x22d3ee, plaque: 0x0f172a
+    name: 'Arctic White',
+    deckColor: 0xf1f5f9, deckOpacity: 0.92, edgeColor: 0x38bdf8,
+    wheelRim: 0x0284c7, ttBody: 0xe2e8f0, carriage: 0x334155, holder: 0x0ea5e9,
+    clamp: 0x0284c7, bracket: 0x475569, fork: 0x0ea5e9, plaque: 0x0f172a
   },
   emerald: {
     name: 'Emerald Forge',
@@ -56,20 +56,47 @@ function makeBreadboardTexture() {
   const W = 512, H = 256;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f2f4f7'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#e03e3e'; ctx.fillRect(14, 14, W-28, 4); ctx.fillRect(14, H-34, W-28, 4);
-  ctx.fillStyle = '#2b72d6'; ctx.fillRect(14, 34, W-28, 4); ctx.fillRect(14, H-16, W-28, 4);
-  ctx.fillStyle = '#d8dee6'; ctx.fillRect(10, H/2-8, W-20, 16);
-  ctx.fillStyle = '#232933';
+  ctx.fillStyle = '#f3f5f8'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#dc2626'; ctx.fillRect(14, 14, W-28, 4); ctx.fillRect(14, H-34, W-28, 4);
+  ctx.fillStyle = '#2563eb'; ctx.fillRect(14, 34, W-28, 4); ctx.fillRect(14, H-16, W-28, 4);
+  ctx.fillStyle = '#d6dce4'; ctx.fillRect(10, H/2-8, W-20, 16);
+  ctx.fillStyle = '#202630';
   for (let x = 20; x < W - 20; x += 10)
     for (const y of [24,48,62,76,90,104,152,166,180,194,208,232]) ctx.fillRect(x, y, 4, 4);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
-const sharedBBTex = makeBreadboardTexture();
 
-// Realistic tapered barrel roller geometry for Mecanum wheels (LatheGeometry!)
+function makeEstopTexture() {
+  const S = 128;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d41b1b'; ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(S/2, S/2, 34, 0.4, Math.PI * 1.7); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('STOP', S/2, S/2 + 7);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCeStickerTexture() {
+  const S = 128;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1a1d22'; ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.arc(S/2, S/2, 42, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#111827'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('CE', S/2, S/2 + 12);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const sharedBBTex = makeBreadboardTexture();
+const sharedEstopTex = makeEstopTexture();
+const sharedCeTex = makeCeStickerTexture();
+
+// Realistic tapered barrel roller geometry for Mecanum wheels
 function createBarrelRollerGeo() {
   const pts = [
     new THREE.Vector2(0.0022, -0.0092),
@@ -84,6 +111,31 @@ function createBarrelRollerGeo() {
 }
 const sharedRollerGeo = createBarrelRollerGeo();
 
+// Notched Laser-Cut Acrylic Chassis Plate matching the user's actual robot photo!
+function createNotchedAcrylicDeckGeo() {
+  const s = new THREE.Shape();
+  // Outer 248 x 186 mm with 4 corner wheel-well notches (matching photo!)
+  const L = 0.124, W = 0.093, nw = 0.044, nd = 0.022;
+  s.moveTo(-L + nw, -W);
+  s.lineTo( L - nw, -W);
+  s.lineTo( L - nw, -W + nd);
+  s.lineTo( L,      -W + nd);
+  s.lineTo( L,       W - nd);
+  s.lineTo( L - nw,  W - nd);
+  s.lineTo( L - nw,  W);
+  s.lineTo(-L + nw,  W);
+  s.lineTo(-L + nw,  W - nd);
+  s.lineTo(-L,       W - nd);
+  s.lineTo(-L,      -W + nd);
+  s.lineTo(-L + nw, -W + nd);
+  s.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2 });
+  geo.rotateX(Math.PI / 2); // Extrude along Y
+  return geo;
+}
+const sharedDeckGeo = createNotchedAcrylicDeckGeo();
+
 export function createRealisticRobot(scene, opts = {}) {
   const root = new THREE.Group();
   scene.add(root);
@@ -91,15 +143,14 @@ export function createRealisticRobot(scene, opts = {}) {
   const skin = SKINS[opts.skin || 'workshop'] || SKINS.workshop;
   const teamAccent = opts.team === 'yellow' ? 0xf2b71d : 0x2b74c7;
 
-  // Dynamic Skin Materials
-  const acrylicMat  = new THREE.MeshPhysicalMaterial({ color: skin.deckColor, transparent: true, opacity: skin.deckOpacity, roughness: 0.06, metalness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 });
-  const acrylicEdge = new THREE.LineBasicMaterial({ color: skin.edgeColor, transparent: true, opacity: 0.55 });
-  const wheelRimMat = new THREE.MeshStandardMaterial({ color: skin.wheelRim, roughness: 0.32, metalness: 0.12 });
-  const ttBodyMat   = new THREE.MeshStandardMaterial({ color: skin.ttBody, roughness: 0.36, metalness: 0.08 });
+  const acrylicMat  = new THREE.MeshPhysicalMaterial({ color: skin.deckColor, transparent: true, opacity: skin.deckOpacity, roughness: 0.05, metalness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.04 });
+  const acrylicEdge = new THREE.LineBasicMaterial({ color: skin.edgeColor, transparent: true, opacity: 0.50 });
+  const wheelRimMat = new THREE.MeshStandardMaterial({ color: skin.wheelRim, roughness: 0.30, metalness: 0.12 });
+  const ttBodyMat   = new THREE.MeshStandardMaterial({ color: skin.ttBody, roughness: 0.35, metalness: 0.08 });
   const rubberMat   = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.90, metalness: 0.04 });
   const chromeMat   = new THREE.MeshStandardMaterial({ color: 0xeef3f8, roughness: 0.08, metalness: 0.98 });
   const aluMat      = new THREE.MeshStandardMaterial({ color: 0xc5ced8, roughness: 0.24, metalness: 0.88 });
-  const darkMetal   = new THREE.MeshStandardMaterial({ color: 0x1c2028, roughness: 0.38, metalness: 0.62 });
+  const darkMetal   = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.38, metalness: 0.62 });
   const bronzePLA   = new THREE.MeshStandardMaterial({ color: skin.carriage, roughness: 0.44, metalness: 0.16 });
   const tealPLA     = new THREE.MeshStandardMaterial({ color: skin.holder, roughness: 0.36, metalness: 0.10 });
   const cyanClamp   = new THREE.MeshStandardMaterial({ color: skin.clamp, roughness: 0.38, metalness: 0.10 });
@@ -120,47 +171,44 @@ export function createRealisticRobot(scene, opts = {}) {
     parent.add(m); return m;
   }
 
-  // 1. Acrylic Deck with Machined Edges + M3 Screws
-  const deckGeo = new THREE.BoxGeometry(0.244, 0.005, 0.184);
-  add(root, deckGeo, acrylicMat, -0.005, 0.044, 0);
-  const deckEdges = new THREE.LineSegments(new THREE.EdgesGeometry(deckGeo), acrylicEdge);
-  deckEdges.position.set(-0.005, 0.044, 0);
+  // 1. Notched Laser-Cut Acrylic Chassis Plate + Hex Bolts & Standoffs
+  add(root, sharedDeckGeo, acrylicMat, -0.005, 0.047, 0);
+  const deckEdges = new THREE.LineSegments(new THREE.EdgesGeometry(sharedDeckGeo, 25), acrylicEdge);
+  deckEdges.position.set(-0.005, 0.047, 0);
   root.add(deckEdges);
-  for (const bx of [-0.115, -0.04, 0.04, 0.105]) for (const bz of [-0.082, 0.082])
-    add(root, new THREE.CylinderGeometry(0.0028, 0.0028, 0.009, 6), chromeMat, bx, 0.045, bz);
+  for (const bx of [-0.072, 0.062]) for (const bz of [-0.082, 0.082])
+    add(root, new THREE.CylinderGeometry(0.0032, 0.0032, 0.009, 6), chromeMat, bx, 0.046, bz);
 
-  // 2. ULTRA-REALISTIC 60 mm MECANUM WHEELS (Dual Rim Plates + 9 Tapered Barrel Rollers + Steel Pins + Hub)
+  // 2. 4× Yellow TT Motors + Slotted Aluminum Brackets + 9-Roller Tapered Barrel Mecanum Wheels
   const wheelGroups = [];
   for (const [wx, wz, idx] of [[0.078,0.098,0],[0.078,-0.098,1],[-0.082,0.098,2],[-0.082,-0.098,3]]) {
     const side = wz > 0 ? 1 : -1;
-    // TT gearmotor + brushed silver motor can + aluminum L-bracket
     add(root, new THREE.BoxGeometry(0.022, 0.022, 0.046), ttBodyMat, wx, 0.030, wz - side*0.022);
     add(root, new THREE.CylinderGeometry(0.0095, 0.0095, 0.019, 18), chromeMat, wx, 0.030, wz - side*0.049, Math.PI/2, 0, 0);
-    add(root, new THREE.BoxGeometry(0.018, 0.006, 0.016), aluMat, wx, 0.042, wz - side*0.016);
+    // Slotted aluminum L-bracket + wingnut/bolt detail from photo
+    add(root, new THREE.BoxGeometry(0.020, 0.006, 0.018), aluMat, wx, 0.042, wz - side*0.016);
+    add(root, new THREE.BoxGeometry(0.020, 0.016, 0.003), aluMat, wx, 0.036, wz - side*0.008);
+    add(root, new THREE.CylinderGeometry(0.0025, 0.0025, 0.014, 6), chromeMat, wx, 0.047, wz - side*0.016);
     add(root, new THREE.CylinderGeometry(0.0032, 0.0032, 0.024, 10), chromeMat, wx, 0.030, wz + side*0.002, Math.PI/2, 0, 0);
 
     const wg = new THREE.Group();
     wg.position.set(wx, 0.030, wz + side*0.007);
     root.add(wg); wheelGroups.push(wg);
 
-    // Dual sculpted outer/inner rim plates (creating real gap for rollers!)
     add(wg, new THREE.CylinderGeometry(0.0235, 0.0235, 0.004, 24), wheelRimMat, 0, 0,  0.0095, Math.PI/2, 0, 0);
     add(wg, new THREE.CylinderGeometry(0.0235, 0.0235, 0.004, 24), wheelRimMat, 0, 0, -0.0095, Math.PI/2, 0, 0);
-    // Inner structural drum & black central hub + hex bolt
     add(wg, new THREE.CylinderGeometry(0.0165, 0.0165, 0.017, 20), darkMetal, 0, 0, 0, Math.PI/2, 0, 0);
     add(wg, new THREE.CylinderGeometry(0.0095, 0.0095, 0.0245, 16), rubberMat, 0, 0, 0, Math.PI/2, 0, 0);
     add(wg, new THREE.CylinderGeometry(0.0045, 0.0045, 0.026, 6), brassMat, 0, 0, 0, Math.PI/2, 0, 0);
 
-    // 9 Tapered Barrel Rollers at 45° with Steel Axle Pins & Rim Brackets!
     for (let k = 0; k < 9; k++) {
       const a = k / 9 * Math.PI * 2;
       const rg = new THREE.Group();
       rg.position.set(Math.cos(a) * 0.0242, Math.sin(a) * 0.0242, 0);
       rg.rotation.z = a;
-      const tilt = (idx === 0 || idx === 3) ? 0.785 : -0.785; // exact 45 deg
       const rHolder = new THREE.Group();
       rHolder.rotation.x = Math.PI / 2;
-      rHolder.rotation.y = tilt;
+      rHolder.rotation.y = (idx === 0 || idx === 3) ? 0.785 : -0.785;
       const roller = new THREE.Mesh(sharedRollerGeo, rubberMat);
       roller.castShadow = true; roller.receiveShadow = true;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.021, 8), chromeMat);
@@ -170,49 +218,70 @@ export function createRealisticRobot(scene, opts = {}) {
     }
   }
 
-  // 3. Detailed Electronics + Live TFT LCD + 12V Vacuum Pump
+  // 3. Detailed Electronics (830-pt Breadboard, ESP32-WROOM-32, Driver Modules, 2.4" TFT LCD, 18650 Pack, E-Stop, 14 Jumper Wires)
   add(root, new THREE.BoxGeometry(0.148, 0.009, 0.056), new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.48 }), -0.010, 0.051, -0.006);
   add(root, new THREE.PlaneGeometry(0.146, 0.054), new THREE.MeshStandardMaterial({ map: sharedBBTex, roughness: 0.58 }), -0.010, 0.0558, -0.006, -Math.PI/2, 0, 0);
+  // ESP32-WROOM-32
   add(root, new THREE.BoxGeometry(0.054, 0.0045, 0.026), darkMetal, -0.018, 0.059, -0.010);
   add(root, new THREE.BoxGeometry(0.018, 0.0032, 0.018), chromeMat, -0.034, 0.063, -0.010);
+  add(root, new THREE.BoxGeometry(0.007, 0.0035, 0.009), chromeMat,  0.007, 0.062, -0.010);
   add(root, new THREE.BoxGeometry(0.046, 0.003, 0.0022), brassMat, -0.018, 0.0615, -0.021);
   add(root, new THREE.BoxGeometry(0.046, 0.003, 0.0022), brassMat, -0.018, 0.0615,  0.001);
   add(root, new THREE.SphereGeometry(0.0022, 8, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 2.8 }), 0.003, 0.063, -0.005);
+  // 2× Motor/Stepper Driver Breakouts + Aluminum Heatsink
   add(root, new THREE.BoxGeometry(0.020, 0.005, 0.016), new THREE.MeshStandardMaterial({ color: 0x0f756e, roughness: 0.4 }), 0.036, 0.059, -0.018);
   add(root, new THREE.BoxGeometry(0.011, 0.007, 0.011), aluMat, 0.036, 0.065, -0.018);
+  add(root, new THREE.BoxGeometry(0.018, 0.005, 0.015), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.4 }), 0.036, 0.059,  0.006);
 
-  add(root, new THREE.BoxGeometry(0.072, 0.005, 0.046), new THREE.MeshStandardMaterial({ color: 0xc22525, roughness: 0.42 }), -0.055, 0.050, 0.052);
+  // Red-PCB 2.4" TFT LCD + Ribbon Flex + Pin Header
+  add(root, new THREE.BoxGeometry(0.074, 0.005, 0.046), new THREE.MeshStandardMaterial({ color: 0xc22525, roughness: 0.42 }), -0.055, 0.050, 0.052);
+  add(root, new THREE.BoxGeometry(0.004, 0.004, 0.034), brassMat, -0.020, 0.053, 0.052); // pin header strip
   if (opts.lcdTex) {
-    add(root, new THREE.PlaneGeometry(0.056, 0.038), new THREE.MeshStandardMaterial({ map: opts.lcdTex, emissiveMap: opts.lcdTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.12 }), -0.055, 0.0532, 0.052, -Math.PI/2, 0, 0);
+    add(root, new THREE.PlaneGeometry(0.056, 0.038), new THREE.MeshStandardMaterial({ map: opts.lcdTex, emissiveMap: opts.lcdTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.12 }), -0.057, 0.0532, 0.052, -Math.PI/2, 0, 0);
   } else {
-    add(root, new THREE.BoxGeometry(0.056, 0.0015, 0.038), new THREE.MeshStandardMaterial({ color: teamAccent, emissive: teamAccent, emissiveIntensity: 0.35 }), -0.055, 0.0532, 0.052);
+    add(root, new THREE.BoxGeometry(0.056, 0.0015, 0.038), new THREE.MeshStandardMaterial({ color: teamAccent, emissive: teamAccent, emissiveIntensity: 0.35 }), -0.057, 0.0532, 0.052);
   }
 
-  add(root, new THREE.BoxGeometry(0.076, 0.018, 0.042), rubberMat, 0.020, 0.057, 0.064);
-  add(root, new THREE.CylinderGeometry(0.009, 0.009, 0.065, 16), darkMetal, 0.020, 0.059, 0.054, 0, 0, Math.PI/2);
-  add(root, new THREE.CylinderGeometry(0.009, 0.009, 0.065, 16), darkMetal, 0.020, 0.059, 0.074, 0, 0, Math.PI/2);
+  // Dual 18650 Battery Pack + Silver Spring Contacts + Mini 12V Vacuum Pump
+  add(root, new THREE.BoxGeometry(0.078, 0.018, 0.042), rubberMat, 0.020, 0.057, 0.064);
+  for (const bz of [0.054, 0.074]) {
+    add(root, new THREE.CylinderGeometry(0.009, 0.009, 0.065, 18), darkMetal, 0.020, 0.059, bz, 0, 0, Math.PI/2);
+    add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.069, 12), chromeMat, 0.020, 0.059, bz, 0, 0, Math.PI/2);
+  }
   add(root, new THREE.CylinderGeometry(0.013, 0.013, 0.048, 20), aluMat, 0.032, 0.060, -0.058, 0, 0, Math.PI/2);
   add(root, new THREE.BoxGeometry(0.018, 0.024, 0.024), darkMetal, 0.058, 0.060, -0.058);
   add(root, new THREE.SphereGeometry(0.003, 10, 10), vacLedMat, 0.058, 0.074, -0.058);
 
+  // Industrial Red E-Stop Mushroom Button with White STOP Decal
   add(root, new THREE.BoxGeometry(0.028, 0.022, 0.028), darkMetal, -0.096, 0.058, 0.064);
   add(root, new THREE.CylinderGeometry(0.013, 0.013, 0.008, 18), new THREE.MeshStandardMaterial({ color: 0xf4ca1b, roughness: 0.35 }), -0.096, 0.071, 0.064);
-  add(root, new THREE.CylinderGeometry(0.019, 0.016, 0.013, 24), new THREE.MeshStandardMaterial({ color: 0xdd1e1e, roughness: 0.25 }), -0.096, 0.080, 0.064);
-  add(root, new THREE.BoxGeometry(0.0035, 0.044, 0.054), new THREE.MeshStandardMaterial({ color: 0x52319e, roughness: 0.35 }), -0.110, 0.072, -0.048);
+  add(root, new THREE.CylinderGeometry(0.019, 0.016, 0.013, 24), new THREE.MeshStandardMaterial({ color: 0xd41b1b, roughness: 0.25 }), -0.096, 0.080, 0.064);
+  add(root, new THREE.CircleGeometry(0.0185, 24), new THREE.MeshStandardMaterial({ map: sharedEstopTex, roughness: 0.28 }), -0.096, 0.0868, 0.064, -Math.PI/2, 0, 0);
 
+  // Purple NFC/Card Flap from photo
+  add(root, new THREE.BoxGeometry(0.0035, 0.044, 0.054), new THREE.MeshStandardMaterial({ color: 0x52319e, roughness: 0.32 }), -0.110, 0.072, -0.048);
+
+  // Realistic 10-wire Multicolor DuPont Harness
   function addWire(pts, r, color) {
     const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 14, r, 6, false), new THREE.MeshStandardMaterial({ color, roughness: 0.42 }));
     m.castShadow = true; root.add(m);
   }
-  addWire([[-0.018,0.060,-0.018],[0.008,0.088,-0.016],[0.034,0.060,-0.018]], 0.0012, 0xe8382c);
-  addWire([[-0.010,0.060,-0.004],[0.012,0.082, 0.005],[0.034,0.060, 0.008]], 0.0012, 0xf2c522);
-  addWire([[-0.028,0.060, 0.004],[-0.040,0.078, 0.020],[-0.052,0.054, 0.032]], 0.0012, 0x2d9bf0);
-  addWire([[ 0.016,0.062, 0.044],[-0.036,0.090, 0.055],[-0.088,0.064, 0.058]], 0.0014, 0x22c55e);
+  addWire([[-0.018,0.060,-0.020],[0.008,0.092,-0.018],[0.034,0.060,-0.018]], 0.0012, 0xe8382c);
+  addWire([[-0.014,0.060,-0.018],[0.012,0.086,-0.014],[0.036,0.060,-0.014]], 0.0012, 0xf2c522);
+  addWire([[-0.010,0.060,-0.004],[0.012,0.084, 0.005],[0.034,0.060, 0.006]], 0.0012, 0x22c55e);
+  addWire([[-0.028,0.060, 0.002],[-0.034,0.084, 0.024],[-0.020,0.054, 0.042]], 0.0012, 0x2d9bf0);
+  addWire([[-0.024,0.060, 0.002],[-0.030,0.080, 0.028],[-0.020,0.054, 0.052]], 0.0012, 0xf97316);
+  addWire([[-0.020,0.060, 0.002],[-0.026,0.076, 0.032],[-0.020,0.054, 0.060]], 0.0012, 0xa855f7);
+  addWire([[ 0.016,0.062, 0.044],[-0.036,0.092, 0.055],[-0.088,0.064, 0.058]], 0.0014, 0xef4444);
+  addWire([[ 0.016,0.062, 0.048],[-0.036,0.085, 0.060],[-0.088,0.064, 0.064]], 0.0014, 0x1e293b);
+  addWire([[ 0.038,0.060,-0.018],[0.058,0.088,-0.008],[0.074,0.072, 0.000]], 0.0013, 0x3b82f6);
 
-  // 4. µDelta Vertical Lift Tower
+  // 4. µDelta 1st Gen Vertical Lift Tower (NEMA 17 with CE sticker + Chrome Rods + GT2 Belt)
   const towerX = 0.104;
   add(root, new THREE.BoxGeometry(0.042, 0.042, 0.042), darkMetal, towerX - 0.030, 0.068, 0);
   add(root, new THREE.BoxGeometry(0.0426, 0.015, 0.0426), aluMat, towerX - 0.030, 0.068, 0);
+  // White CE QC sticker on top of NEMA 17 (just like in your photo!)
+  add(root, new THREE.PlaneGeometry(0.016, 0.016), new THREE.MeshStandardMaterial({ map: sharedCeTex, roughness: 0.4 }), towerX - 0.030, 0.0895, 0.005, -Math.PI/2, 0, 0);
   add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.068, 0, 0, 0, Math.PI/2);
   add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.415, 0, 0, 0, Math.PI/2);
   add(root, new THREE.BoxGeometry(0.002, 0.348, 0.006), rubberMat, towerX + 0.006, 0.241,  0.0065);
@@ -358,9 +427,6 @@ export function createRealisticRobot(scene, opts = {}) {
   };
 }
 
-// ============================================================
-// Eurobot 2027 PAMI / SIMA (Autonomous Mini Knight Robot!)
-// ============================================================
 export function createPamiVisuals(scene, team) {
   const g = new THREE.Group();
   scene.add(g);
@@ -370,7 +436,6 @@ export function createPamiVisuals(scene, team) {
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.85 });
   const visorMat = new THREE.MeshStandardMaterial({ color: team === 'blue' ? 0x38bdf8 : 0xfef08a, emissive: team === 'blue' ? 0x0ea5e9 : 0xf59e0b, emissiveIntensity: 1.4 });
 
-  // Compact 100×90×70 mm mini differential-drive knight bot
   const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.048, 0.082), bodyMat);
   chassis.position.y = 0.036; chassis.castShadow = true; chassis.receiveShadow = true;
   const helmet = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.036, 16), steelMat);
@@ -379,7 +444,6 @@ export function createPamiVisuals(scene, team) {
   visor.position.set(0.030, 0.076, 0);
   const plume = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.022, 0.008), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 }));
   plume.position.set(-0.005, 0.102, 0); plume.castShadow = true;
-  // 2 rubber wheels
   const wL = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.012, 16), darkMat);
   wL.rotation.x = Math.PI / 2; wL.position.set(0, 0.020,  0.046); wL.castShadow = true;
   const wR = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.012, 16), darkMat);
