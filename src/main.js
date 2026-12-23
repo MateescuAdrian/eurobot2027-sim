@@ -246,7 +246,9 @@ async function init() {
   keyLight.shadow.camera.top = 1.9; keyLight.shadow.camera.bottom = -1.9;
   keyLight.shadow.bias = -0.00035;
   scene.add(keyLight);
-  scene.add(new THREE.DirectionalLight(0x9bc8ff, 0.72)).position.set(-2.4, 2.4, -1.8);
+  const rimLight = new THREE.DirectionalLight(0x9bc8ff, 0.72);
+  rimLight.position.set(-2.4, 2.4, -1.8);
+  scene.add(rimLight);
 
   // Hall Floor + Table Frame + Legs + Official Playmat
   const hallFloor = new THREE.Mesh(
@@ -460,11 +462,11 @@ async function init() {
   reticle.rotation.x = -Math.PI / 2; scene.add(reticle);
 
   const chassisBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.122, 0.044, 0.104).setTranslation(-0.005, 0.046, 0).setFriction(0.35), chassisBody);
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.022, 0.195, 0.034).setTranslation(0.095, 0.23, 0).setFriction(0.35), chassisBody);
+  world.createCollider(RAPIER.ColliderDesc.cuboid(0.116, 0.042, 0.098).setTranslation(-0.005, 0.046, 0).setFriction(0.25).setRestitution(0.0), chassisBody);
+  world.createCollider(RAPIER.ColliderDesc.cuboid(0.020, 0.190, 0.032).setTranslation(0.095, 0.23, 0).setFriction(0.25).setRestitution(0.0), chassisBody);
 
   const plaqueBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
-  world.createCollider(RAPIER.ColliderDesc.cuboid(0.076, 0.010, 0.054).setFriction(0.75).setRestitution(0.05), plaqueBody);
+  world.createCollider(RAPIER.ColliderDesc.cuboid(0.072, 0.008, 0.050).setFriction(0.60).setRestitution(0.0), plaqueBody);
 
   // ============================================================
   // Host-Authoritative Multiplayer Sync (Timer + Stones + Grails + PAMIs + Skins!)
@@ -657,8 +659,11 @@ async function init() {
     menuOv.classList.add('hidden'); pauseOv.classList.add('hidden'); endOv.classList.add('hidden');
     phasePill.style.display = 'none';
     const dir = state.team === 'blue' ? 1 : -1;
-    controls.target.set(state.rx - 0.10*dir, 0.12, 0);
-    camera.position.set(state.rx + 0.68*dir, 0.66, 0.72);
+    controls.enableDamping = false;
+    controls.target.set(state.rx - 0.12*dir, 0.14, 0);
+    camera.position.set(state.rx + 0.72*dir, 0.68, 0.78);
+    controls.update();
+    controls.enableDamping = true;
     sfx.beep(true);
   }
 
@@ -880,19 +885,9 @@ async function init() {
     sfx.setDriveSpeed(Math.hypot(state.vx, state.vz) / 0.6);
 
     const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
-    let nextX = Math.max(-1.35, Math.min(1.35, state.rx + (state.vx*c + state.vz*s) * dt));
-    let nextZ = Math.max(-0.85, Math.min(0.85, state.rz + (-state.vx*s + state.vz*c) * dt));
-    for (const st of stones) {
-      if (state.carried && state.carried.item === st) continue;
-      const p = st.body.translation();
-      if (p.y > 0.14) continue;
-      const dx = nextX - p.x, dz = nextZ - p.z, d = Math.hypot(dx, dz);
-      if (d < 0.21 && d > 0.001) {
-        const push = (0.21 - d) * 0.55;
-        nextX += (dx/d)*push; nextZ += (dz/d)*push; sfx.thud(0.4);
-      }
-    }
-    state.rx = nextX; state.rz = nextZ; state.yaw += state.omega * dt;
+    state.rx = Math.max(-1.35, Math.min(1.35, state.rx + (state.vx*c + state.vz*s) * dt));
+    state.rz = Math.max(-0.85, Math.min(0.85, state.rz + (-state.vx*s + state.vz*c) * dt));
+    state.yaw += state.omega * dt;
 
     const rW = 0.03, L = 0.19;
     state.wheelAng[0] += ((state.vx + state.vz - state.omega*L)/rW) * dt;
@@ -901,20 +896,20 @@ async function init() {
     state.wheelAng[3] += ((state.vx + state.vz + state.omega*L)/rW) * dt;
     for (let i = 0; i < 4; i++) myRobot.wheelGroups[i].rotation.z = -state.wheelAng[i];
 
-    // Plaque Top-of-Stone & Top-of-Grail Lift Stop
+    // Plaque Top-of-Stone & Top-of-Grail Lift Stop (+4mm clean clearance so plaque never crushes blocks into floor!)
     const plaqueWorldX = state.rx + 0.205 * c, plaqueWorldZ = state.rz - 0.205 * s;
-    let floorStopY = 0.004;
+    let floorStopY = 0.006;
     if (!state.carried) {
       const currentTipY = 0.072 + state.liftMm/1000 - (state.plateTMm/2 + state.cupHMm)/1000;
       for (const st of stones) {
         const p = st.body.translation();
-        if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.155 && currentTipY >= p.y + 0.020)
-          floorStopY = Math.max(floorStopY, p.y + 0.055);
+        if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.165 && currentTipY >= p.y + 0.015)
+          floorStopY = Math.max(floorStopY, p.y + 0.059);
       }
       for (const gr of grails) {
         const p = gr.body.translation();
-        if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.08 && currentTipY >= p.y + 0.015)
-          floorStopY = Math.max(floorStopY, p.y + 0.050);
+        if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.085 && currentTipY >= p.y + 0.012)
+          floorStopY = Math.max(floorStopY, p.y + 0.054);
       }
     }
     const minLiftMm = Math.max(0, (floorStopY + (state.plateTMm/2 + state.cupHMm)/1000 - 0.072) * 1000);
@@ -1078,7 +1073,10 @@ async function init() {
           if (lv.y < 0) st.body.setLinvel({ x: lv.x * 0.85, y: 0, z: lv.z * 0.85 }, true);
         }
         const spd = Math.hypot(lv.x, lv.y, lv.z);
-        if (spd > 2.4) { const sc = 2.4 / spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, true); }
+        if (spd > 1.5) { const sc = 1.5 / spd; st.body.setLinvel({ x: lv.x*sc, y: lv.y*sc, z: lv.z*sc }, true); }
+        const av = st.body.angvel();
+        const aspd = Math.hypot(av.x, av.y, av.z);
+        if (aspd > 3.0) { const asc = 3.0 / aspd; st.body.setAngvel({ x: av.x*asc, y: av.y*asc, z: av.z*asc }, true); }
       }
       const t = st.body.translation(), r = st.body.rotation();
       st.mesh.position.set(t.x, t.y, t.z);
@@ -1146,7 +1144,7 @@ async function init() {
       rem.vis.setVacuumVisual(!!t.vacuumOn);
     }
 
-    // Camera Follow / Chase Cam
+    // Camera Follow / Chase Cam (clamped safely above table!)
     if (state.camMode === 'follow') {
       const target = new THREE.Vector3(state.rx + 0.08*c, 0.12, state.rz - 0.08*s);
       const delta = target.clone().sub(controls.target).multiplyScalar(Math.min(1, 5.5*dt));
@@ -1155,6 +1153,7 @@ async function init() {
       controls.target.lerp(new THREE.Vector3(state.rx + 0.14*c, 0.14, state.rz - 0.14*s), Math.min(1, 6*dt));
       camera.position.lerp(new THREE.Vector3(state.rx - 0.62*c, 0.44, state.rz + 0.62*s), Math.min(1, 5*dt));
     }
+    if (camera.position.y < 0.12) camera.position.y = 0.12;
     if (state.shakeTimer > 0) { camera.position.x += (Math.random()-0.5)*0.03; camera.position.y += (Math.random()-0.5)*0.03; }
     controls.update();
     updateRobotLCD(now);
