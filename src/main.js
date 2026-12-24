@@ -1038,8 +1038,14 @@ async function init() {
     if (!state.carried) return;
     const { item } = state.carried;
     item.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
-    const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
-    item.body.setLinvel({ x: (state.vx*c + state.vz*s)*0.55, y: 0, z: (-state.vx*s + state.vz*c)*0.55 }, true);
+    const spd = Math.hypot(state.vx, state.vz);
+    if (spd > 0.04) {
+      const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+      item.body.setLinvel({ x: (state.vx*c + state.vz*s)*0.55, y: 0, z: (-state.vx*s + state.vz*c)*0.55 }, true);
+    } else {
+      item.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      item.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    }
     item.body.wakeUp();
     state.carried = null;
     sfx.release();

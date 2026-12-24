@@ -49,3 +49,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 
 ## v8.2_gentle_settle
 - Waits for robot velocity < 0.025 m/s, angular vel < 0.05 rad/s, and flipDeg >= 89.0 before releasing upright tower stones so zero residual drift tips tall towers over.
+
+## v8.3_bulletproof_pathing
+- Zeroed release velocity when robot speed <= 0.04 m/s in src/main.js releaseCarried() so standing towers never receive micro-drift impulse.
+- Added wide-spacing build order (t0 -> t3 -> t2 -> t1 -> side wall), 0.42 m keep-out repulsion bubble, open courtyard lane routing (courtyardLane -> stageCarry -> carry), 0.30s dead-stop settlePause after release, and gentle straight-back retreat.
