@@ -8,8 +8,8 @@ import { createRealisticRobot, createPamiVisuals, SERVOS } from './robotBuilder.
 import { CpuOpponent } from './cpuAI.js';
 
 // ============================================================
-// CAMELOT 2027 v5.0 — AAA Full-Screen Home Screen, 1v1 CPU AI,
-// Online Lobbies, 4 PAMIs, Physical Grails, 5 Skins & Rapier3D
+// CAMELOT 2027 v7.0 — 3D Robot Analyzer, Exact Servo Specs,
+// Own-Half Fair CPU AI, Online Lobbies, 4 PAMIs & Rapier3D
 // ============================================================
 
 const QUARRIES = [
@@ -56,6 +56,8 @@ const sfx = new SoundEngine();
 
 const state = {
   phase: 'menu',       // 'menu' | 'countdown' | 'playing' | 'paused' | 'ended'
+  activeMenuTab: 'play',
+  analyzePart: 'servo',
   team: 'blue',
   skin: 'workshop',
   mode: 'match',       // 'match' | 'arcade' | 'free'
@@ -231,7 +233,10 @@ async function init() {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 0.14; controls.maxDistance = 6.8;
   controls.target.set(0, 0.12, 0);
-  controls.addEventListener('start', () => { if (state.phase === 'playing') state.camMode = 'free'; });
+  controls.addEventListener('start', () => {
+    if (state.phase === 'playing') state.camMode = 'free';
+    anaCamGoal = null;
+  });
 
   // Studio Arena Lighting (NO chained scene.add().position!)
   scene.add(new THREE.HemisphereLight(0xe4efff, 0x2c3340, 0.56));
@@ -632,6 +637,197 @@ async function init() {
   const hudTel = document.getElementById('hudTel');
   const hudKeys = document.getElementById('hudKeys');
   const cdBanner = document.getElementById('countdownBanner');
+  const calloutLayer = document.getElementById('calloutLayer');
+
+  // ============================================================
+  // 3D Robot Analyzer (Interactive Callout Pins + Live Datasheets)
+  // ============================================================
+  const ANALYZE_PARTS = [
+    { key: 'servo',    label: '01 · Servo' },
+    { key: 'suction',  label: '02 · 4× Cups' },
+    { key: 'bearings', label: '03 · 608 + Fork' },
+    { key: 'lift',     label: '04 · µDelta Lift' },
+    { key: 'drive',    label: '05 · Mecanum' },
+    { key: 'elec',     label: '06 · Electronics' }
+  ];
+  const pinEls = {};
+  for (const ap of ANALYZE_PARTS) {
+    const el = document.createElement('button');
+    el.className = 'pin' + (ap.key === state.analyzePart ? ' active' : '');
+    el.textContent = ap.label;
+    el.onclick = () => selectAnalyzePart(ap.key, true);
+    calloutLayer.appendChild(el);
+    pinEls[ap.key] = el;
+  }
+
+  let anaCamGoal = null;
+  const _pinV = new THREE.Vector3();
+
+  function getAnalyzePartWorldPos(key) {
+    myRobot.root.updateWorldMatrix(true, true);
+    const v = new THREE.Vector3();
+    if (key === 'servo') {
+      myRobot.servoAsm.getWorldPosition(v);
+      v.add(new THREE.Vector3(-0.075, 0.015, 0));
+    } else if (key === 'suction') {
+      myRobot.plaqueGroup.getWorldPosition(v);
+      v.y -= 0.018;
+    } else if (key === 'bearings') {
+      myRobot.plaqueGroup.getWorldPosition(v);
+      v.y += 0.014;
+    } else if (key === 'lift') {
+      myRobot.carriageGroup.getWorldPosition(v);
+      v.x += 0.025;
+    } else if (key === 'drive') {
+      myRobot.wheelGroups[0].getWorldPosition(v);
+    } else {
+      myRobot.root.getWorldPosition(v);
+      v.y += 0.068;
+    }
+    return v;
+  }
+
+  function focusAnalyzeCamera(key) {
+    const p = getAnalyzePartWorldPos(key);
+    const offsets = {
+      servo:    new THREE.Vector3(-0.22, 0.14, 0.24),
+      suction:  new THREE.Vector3(-0.26, 0.06, 0.26),
+      bearings: new THREE.Vector3(-0.20, 0.15, 0.22),
+      lift:     new THREE.Vector3(-0.34, 0.18, 0.34),
+      drive:    new THREE.Vector3(-0.26, 0.12, 0.26),
+      elec:     new THREE.Vector3( 0.24, 0.28, 0.32),
+      overview: new THREE.Vector3(-0.44, 0.30, 0.56)
+    };
+    const off = offsets[key] || offsets.overview;
+    anaCamGoal = {
+      tgt: p.clone().add(new THREE.Vector3(0, 0, -0.04)),
+      pos: p.clone().add(off)
+    };
+  }
+
+  function renderAnalyzerDatasheet() {
+    const ds = document.getElementById('analyzerDatasheet');
+    if (!ds) return;
+    const srv = SERVOS[state.servoKey];
+    const r_m = (state.cupDMm / 2) / 1000;
+    const fVacN = state.vacKpa * 1000 * 4 * Math.PI * r_m * r_m * 0.75;
+    const stoneN = (state.massG / 1000) * 9.81;
+    const vacSF = fVacN / Math.max(0.01, stoneN);
+    const stackG = 180 + srv.mass + state.massG;
+    const comCm = (180 * 0.6 + state.massG * 5.8) / (180 + state.massG);
+    const peakKgCm = (stackG / 1000) * comCm;
+    const srvSF = srv.stall / Math.max(0.01, peakKgCm);
+    const clearanceMm = 72 - (state.plateTMm / 2 + state.cupHMm) - 43;
+
+    const specs = {
+      servo: {
+        title: `01 · Coaxial Flip Servo — ${srv.name}`,
+        rows: [
+          ['Stall / Working Torque', `${srv.stall.toFixed(1)} / ${srv.work.toFixed(1)} kg·cm`],
+          ['Operating Voltage', `${srv.volt} (${srv.cur} stall)`],
+          ['Output Spline', srv.spline],
+          ['Body Dimensions', `${(srv.w*1000).toFixed(1)} × ${(srv.d*1000).toFixed(1)} × ${(srv.h*1000).toFixed(1)} mm (${srv.mass} g)`],
+          ['Critical Bracket Y-Offset', `${(srv.off*1000).toFixed(2)} mm coaxial alignment`],
+          ['Loaded Peak Torque', `${peakKgCm.toFixed(2)} kg·cm (SF ${srvSF.toFixed(1)}×)`]
+        ],
+        note: 'Mounted on MidPlane_Servo_Bracket. Pure rotational torque drives the 25T horn & dog clutch; radial bending loads are isolated by the dual 608-2RS bearings.'
+      },
+      suction: {
+        title: '02 · 4× Vacuum Suction Plaque',
+        rows: [
+          ['Cup Configuration', `4× Ø${state.cupDMm} mm silicone (112 × 76 mm span)`],
+          ['Cup Height / Plate', `${state.cupHMm} mm cup · ${state.plateTMm.toFixed(1)} mm plaque`],
+          ['Vacuum Pressure', `-${state.vacKpa} kPa (75% seal efficiency)`],
+          ['4-Cup Holding Force', `${fVacN.toFixed(1)} N vs ${stoneN.toFixed(2)} N stone (${vacSF.toFixed(1)}×)`],
+          ['Ground Margin @ Z=0', `${clearanceMm >= 0 ? '+' : ''}${clearanceMm.toFixed(1)} mm clearance`]
+        ],
+        note: 'Manifold routes 4 silicone tubes to the deck diaphragm pump. Flipping 90° erects Camelot Towers; 0° flat-stacks 3-stone Walls.'
+      },
+      bearings: {
+        title: '03 · Split-Sandwich 608-2RS & Dog Clutch',
+        rows: [
+          ['Main Bearings', '2× 608-2RS (8×22×7 mm) · 52 mm C-to-C'],
+          ['Coaxial Shaft', 'Ø8 mm hollow steel/alu pivot rod'],
+          ['Clamp Halves', '2× Split_608_Bearing_Clamp_Half + 4× M3'],
+          ['Torque Coupling', 'Fork_Coupling_Dog_Clutch (Ø26×22 mm)'],
+          ['Pin & Horn', 'M3 T-Pin + 25T red anodized alu horn']
+        ],
+        note: 'Drag the Explode Sandwich slider below to inspect the dual-clamp halves, 608 bearing races, M3 clamping bolts, and dog-clutch engagement.'
+      },
+      lift: {
+        title: '04 · eMotion Tech µDelta 1st Gen Vertical Lift',
+        rows: [
+          ['Actuator', 'NEMA 17 stepper (3.5 kg·cm holding, CE)'],
+          ['Transmission', '20T GT2 pulley + closed-loop GT2 belt'],
+          ['Linear Guides', '2× Ø8 mm hardened chrome rods (370 mm)'],
+          ['Usable Stroke', `0 – 280 mm (Live Z: ${Math.round(state.liftMm)} mm)`],
+          ['Custom CAD Adapter', 'uDelta_eM4_M5_Holder.stl (14.0 / 17.15 mm)']
+        ],
+        note: 'Your real bronze 3D-printed µDelta carriage carries the custom zip-tie-cleared M4/M5 holder that supports the cantilevered Ø8 mm coaxial shaft.'
+      },
+      drive: {
+        title: '05 · 4× Mecanum Holonomic Drivetrain',
+        rows: [
+          ['Wheels', '4× Ø60 mm 9-roller Mecanum (45° X-pattern)'],
+          ['Drive Motors', '4× Yellow TT geared DC (1:48, 200 RPM)'],
+          ['Chassis Deck', '4 mm notched clear cast acrylic (235×198 mm)'],
+          ['Kinematics', 'Full holonomic (Vx, Vz strafe, ω zero-turn)'],
+          ['Eurobot Perimeter', 'Compliant < 1200 mm Junior starting limit']
+        ],
+        note: 'Independent 4-wheel Mecanum mixing allows millimeter-accurate lateral alignment over Camelot quarries and rampart tower pads.'
+      },
+      elec: {
+        title: '06 · Electronics Deck, Power & Safety',
+        rows: [
+          ['Main Controller', 'ESP32 DevKit on 830-pt white breadboard'],
+          ['Telemetry Display', '2.4" TFT LCD (red PCB + rear SD cage)'],
+          ['Battery Pack', '2S Dual INR 18650 3.7V Li-Ion (7.4 V nom)'],
+          ['Emergency Stop', 'Red mushroom NC E-Stop (STOP cap)'],
+          ['Start / Team Flap', 'Purple contactless card trigger']
+        ],
+        note: 'Modeled directly from your real robot build photo: transparent acrylic deck, 18650 twin pack, breadboard jumper harness, and live-updating 2.4" TFT.'
+      }
+    };
+    const info = specs[state.analyzePart] || specs.servo;
+    ds.innerHTML = `
+      <h3>${info.title}</h3>
+      <div class="ds-rows">
+        ${info.rows.map(([k, v]) => `<div class="ds-row"><span>${k}</span><b>${v}</b></div>`).join('')}
+      </div>
+      <div class="ds-note">${info.note}</div>
+    `;
+  }
+
+  function selectAnalyzePart(key, moveCam = true) {
+    state.analyzePart = key;
+    document.querySelectorAll('.part-btn').forEach(b => b.classList.toggle('active', b.dataset.part === key));
+    for (const [k, el] of Object.entries(pinEls)) el.classList.toggle('active', k === key);
+    renderAnalyzerDatasheet();
+    if (moveCam) focusAnalyzeCamera(key);
+  }
+
+  function updateCalloutPins() {
+    const show = state.phase === 'menu' && state.activeMenuTab === 'analyze';
+    calloutLayer.style.display = show ? 'block' : 'none';
+    if (!show) return;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    for (const ap of ANALYZE_PARTS) {
+      const el = pinEls[ap.key];
+      const wp = getAnalyzePartWorldPos(ap.key);
+      _pinV.copy(wp).project(camera);
+      const sx = (_pinV.x * 0.5 + 0.5) * w;
+      const sy = (-_pinV.y * 0.5 + 0.5) * h;
+      const behind = _pinV.z > 1.0 || _pinV.z < -1.0;
+      const clipped = sx < 440 && w > 820;
+      if (behind || clipped || sx < 20 || sx > w - 20 || sy < 20 || sy > h - 20) {
+        el.style.display = 'none';
+      } else {
+        el.style.display = 'block';
+        el.style.left = `${sx.toFixed(1)}px`;
+        el.style.top = `${sy.toFixed(1)}px`;
+      }
+    }
+  }
 
   function setHudVisible(vis) {
     gameBar.classList.toggle('hidden', !vis);
@@ -664,6 +860,7 @@ async function init() {
     state.demo = false; document.getElementById('btnDemo').textContent = '▶ Auto Pick';
     state.camMode = 'follow';
     menuOv.classList.add('hidden'); pauseOv.classList.add('hidden'); endOv.classList.add('hidden');
+    calloutLayer.style.display = 'none';
     phasePill.style.display = 'none';
     setHudVisible(true);
 
@@ -862,11 +1059,38 @@ async function init() {
     motes.rotation.y = now * 0.00004;
 
     if (state.phase === 'menu') {
-      // Dramatic home screen showcase camera orbiting the robot & Camelot arena!
-      const a = now * 0.00022;
-      camera.position.set(1.20 + Math.cos(a) * 1.15, 0.55 + Math.sin(a * 0.7) * 0.12, Math.sin(a) * 1.15);
-      controls.target.set(0.85, 0.16, 0.0);
-      controls.update();
+      // Keep robot kinematics & exploded view live on the Home / Analyze screen!
+      myRobot.root.position.set(1.20, 0, 0);
+      myRobot.root.rotation.y = Math.PI;
+      myRobot.carriageGroup.position.y = 0.072 + state.liftMm / 1000;
+      myRobot.plaqueGroup.rotation.x = state.flipDeg * Math.PI / 180;
+      if (Math.abs(state.liftMm - prevLift) > 1.5) { prevLift = state.liftMm; myRobot.updateMainHose(); }
+      const ex = state.explode;
+      myRobot.holderGroup.position.x = ex * 0.018;
+      myRobot.forkMesh.position.x = myRobot.plaqueOffX + 0.054 + ex * 0.026;
+      myRobot.hornMesh.position.x = myRobot.plaqueOffX + 0.067 + ex * 0.044;
+      myRobot.clampTop.position.y =  ex * 0.026; myRobot.clampBot.position.y = -ex * 0.026;
+      myRobot.servoAsm.position.x =  ex * 0.055;
+      for (const bm of myRobot.boltMeshes) bm.position.y = ex * 0.040;
+
+      if (state.activeMenuTab === 'analyze') {
+        if (anaCamGoal) {
+          const lerpK = Math.min(1, 7.5 * dt);
+          camera.position.lerp(anaCamGoal.pos, lerpK);
+          controls.target.lerp(anaCamGoal.tgt, lerpK);
+          if (camera.position.distanceTo(anaCamGoal.pos) < 0.008 && controls.target.distanceTo(anaCamGoal.tgt) < 0.008) {
+            anaCamGoal = null;
+          }
+        }
+        controls.update();
+        updateCalloutPins();
+      } else {
+        calloutLayer.style.display = 'none';
+        const a = now * 0.00022;
+        camera.position.set(1.20 + Math.cos(a) * 1.15, 0.55 + Math.sin(a * 0.7) * 0.12, Math.sin(a) * 1.15);
+        controls.target.set(0.85, 0.16, 0.0);
+        controls.update();
+      }
       updateRobotLCD(now);
       return;
     }
@@ -1194,9 +1418,43 @@ async function init() {
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
+      state.activeMenuTab = btn.dataset.tab;
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (state.activeMenuTab === 'analyze') {
+        renderAnalyzerDatasheet();
+        focusAnalyzeCamera('overview');
+      } else {
+        calloutLayer.style.display = 'none';
+        anaCamGoal = null;
+      }
     };
   });
+
+  document.querySelectorAll('.part-btn').forEach(btn => {
+    btn.onclick = () => selectAnalyzePart(btn.dataset.part, true);
+  });
+  document.getElementById('anaServo').onchange = e => {
+    state.servoKey = e.target.value;
+    document.getElementById('selServo').value = state.servoKey;
+    myRobot.rebuildPlaque(state);
+    renderAnalyzerDatasheet();
+  };
+  document.getElementById('asLift').oninput = e => {
+    state.liftMm = +e.target.value;
+    syncUI();
+    renderAnalyzerDatasheet();
+  };
+  document.getElementById('asFlip').oninput = e => {
+    state.flipDeg = +e.target.value;
+    syncUI();
+  };
+  document.getElementById('asExplode').oninput = e => {
+    state.explode = +e.target.value / 100;
+    document.getElementById('sExplode').value = e.target.value;
+    syncUI();
+  };
+  document.getElementById('anaVacBtn').onclick = toggleVacuum;
+  document.getElementById('anaResetCam').onclick = () => focusAnalyzeCamera('overview');
 
   document.querySelectorAll('.skin-card').forEach(card => {
     card.onclick = () => {
@@ -1294,6 +1552,16 @@ async function init() {
     document.getElementById('sFlip').value = Math.round(state.flipDeg);
     document.getElementById('vFlip').textContent = `${Math.round(state.flipDeg)}°`;
     document.getElementById('vExplode').textContent = `${Math.round(state.explode*100)}%`;
+
+    const asL = document.getElementById('asLift');
+    if (asL) {
+      asL.value = Math.round(state.liftMm);
+      document.getElementById('avLift').textContent = `${Math.round(state.liftMm)} mm`;
+      document.getElementById('asFlip').value = Math.round(state.flipDeg);
+      document.getElementById('avFlip').textContent = `${Math.round(state.flipDeg)}°`;
+      document.getElementById('asExplode').value = Math.round(state.explode*100);
+      document.getElementById('avExplode').textContent = `${Math.round(state.explode*100)}%`;
+    }
   }
 
   function toggleVacuum() {
@@ -1301,6 +1569,11 @@ async function init() {
     const b = document.getElementById('btnVac');
     b.textContent = state.vacuumOn ? 'Vacuum: ON' : 'Vacuum: OFF';
     b.className = state.vacuumOn ? 'btn vac-on' : 'btn secondary';
+    const ab = document.getElementById('anaVacBtn');
+    if (ab) {
+      ab.textContent = state.vacuumOn ? 'Test Vacuum: ON' : 'Test Vacuum: OFF';
+      ab.className = state.vacuumOn ? 'btn vac-on' : 'btn';
+    }
     myRobot.setVacuumVisual(state.vacuumOn);
     sfx.setVacuum(state.vacuumOn);
     if (!state.vacuumOn) releaseCarried();
@@ -1330,6 +1603,8 @@ async function init() {
 
   function onSpecChange() {
     state.servoKey = document.getElementById('selServo').value;
+    const anaSel = document.getElementById('anaServo');
+    if (anaSel) anaSel.value = state.servoKey;
     state.cupDMm = +document.getElementById('sCupD').value;
     state.cupHMm = +document.getElementById('sCupH').value;
     state.vacKpa = +document.getElementById('sVacP').value;
@@ -1341,6 +1616,7 @@ async function init() {
     document.getElementById('vPlateT').textContent = `${state.plateTMm.toFixed(1)} mm`;
     document.getElementById('vMass').textContent = `${state.massG} g`;
     myRobot.rebuildPlaque(state);
+    renderAnalyzerDatasheet();
   }
   for (const id of ['selServo','sCupD','sCupH','sVacP','sPlateT','sMass']) document.getElementById(id).oninput = onSpecChange;
 
@@ -1403,6 +1679,7 @@ async function init() {
     renderer.render(scene, camera);
   }
   syncUI();
+  renderAnalyzerDatasheet();
   requestAnimationFrame(animate);
 }
 

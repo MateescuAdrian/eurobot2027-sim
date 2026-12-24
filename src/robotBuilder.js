@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
 export const SERVOS = {
-  mg996r:   { name:'MG996R',   stall:9.4,  work:5.5,  mass:55,  w:0.0407, d:0.0197, h:0.0429, off:0.01025 },
-  ds3218:   { name:'DS3218',   stall:20.5, work:12.0, mass:60,  w:0.0400, d:0.0200, h:0.0405, off:0.0100  },
-  mg92b:    { name:'MG92B',    stall:3.5,  work:2.0,  mass:13.8,w:0.0228, d:0.0120, h:0.0310, off:0.0057  },
-  ad002:    { name:'AD002',    stall:2.0,  work:0.9,  mass:13.0,w:0.0228, d:0.0122, h:0.0285, off:0.0057  },
-  generic6: { name:'6kg Servo',stall:6.0,  work:3.0,  mass:42.0,w:0.0380, d:0.0185, h:0.0380, off:0.0095  }
+  mg996r:   { name:'MG996R',        stall:9.4,  work:5.5,  volt:'4.8–6.0 V', cur:'1.4 A', spline:'25T Metal', mass:55,   w:0.0407, d:0.0197, h:0.0429, off:0.01025 },
+  ds3218:   { name:'DS3218 20kg',   stall:20.5, work:12.0, volt:'6.0–6.8 V', cur:'2.5 A', spline:'25T Metal', mass:60,   w:0.0400, d:0.0200, h:0.0405, off:0.0100  },
+  mg92b:    { name:'TowerPro MG92B',stall:3.5,  work:2.0,  volt:'5.0–6.0 V', cur:'0.8 A', spline:'Micro',     mass:13.8, w:0.0228, d:0.0120, h:0.0310, off:0.0057  },
+  ad002:    { name:'Adeept AD002',  stall:2.0,  work:0.9,  volt:'4.8–6.0 V', cur:'0.6 A', spline:'Micro',     mass:13.0, w:0.0228, d:0.0122, h:0.0285, off:0.0057  },
+  generic6: { name:'6 kg·cm Servo', stall:6.0,  work:3.0,  volt:'6.0 V',     cur:'1.1 A', spline:'25T',       mass:42.0, w:0.0380, d:0.0185, h:0.0380, off:0.0095  }
 };
 
 export const SKINS = {
@@ -92,11 +92,54 @@ function makeCeStickerTexture() {
   return tex;
 }
 
+function make18650Texture() {
+  const W = 256, H = 128;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#14161a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#d4d8df'; ctx.font = 'bold 16px monospace';
+  ctx.fillText('INR 18650 3.7V', 42, 56);
+  ctx.fillStyle = '#9aa2ae'; ctx.font = '12px monospace';
+  ctx.fillText('3000mAh  LI-ION', 42, 80);
+  ctx.fillStyle = '#e5e7eb'; ctx.fillRect(0, 0, 12, H);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makePurpleCardTexture() {
+  const W = 256, H = 160;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#3b2478'); g.addColorStop(1, '#6a2c91');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f1f5f9'; ctx.fillRect(18, 22, W - 36, 22);
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 3;
+  for (let r = 8; r <= 24; r += 8) { ctx.beginPath(); ctx.arc(204, 110, r, -0.7, 0.7); ctx.stroke(); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeServoLabelTexture(name) {
+  const W = 256, H = 128;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#16191f'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 5; ctx.strokeRect(8, 8, W - 16, H - 16);
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(name, W/2, 58);
+  ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 16px monospace';
+  ctx.fillText('METAL GEAR · HIGH TORQUE', W/2, 92);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const sharedBBTex = makeBreadboardTexture();
 const sharedEstopTex = makeEstopTexture();
 const sharedCeTex = makeCeStickerTexture();
+const shared18650Tex = make18650Texture();
+const sharedCardTex = makePurpleCardTexture();
 
-// Realistic tapered barrel roller geometry for Mecanum wheels
 function createBarrelRollerGeo() {
   const pts = [
     new THREE.Vector2(0.0022, -0.0092),
@@ -111,10 +154,8 @@ function createBarrelRollerGeo() {
 }
 const sharedRollerGeo = createBarrelRollerGeo();
 
-// Notched Laser-Cut Acrylic Chassis Plate matching the user's actual robot photo!
 function createNotchedAcrylicDeckGeo() {
   const s = new THREE.Shape();
-  // Outer 248 x 186 mm with 4 corner wheel-well notches (matching photo!)
   const L = 0.124, W = 0.093, nw = 0.044, nd = 0.022;
   s.moveTo(-L + nw, -W);
   s.lineTo( L - nw, -W);
@@ -131,7 +172,7 @@ function createNotchedAcrylicDeckGeo() {
   s.closePath();
 
   const geo = new THREE.ExtrudeGeometry(s, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0006, bevelSize: 0.0006, bevelSegments: 2 });
-  geo.rotateX(Math.PI / 2); // Extrude along Y
+  geo.rotateX(Math.PI / 2);
   return geo;
 }
 const sharedDeckGeo = createNotchedAcrylicDeckGeo();
@@ -171,7 +212,7 @@ export function createRealisticRobot(scene, opts = {}) {
     parent.add(m); return m;
   }
 
-  // 1. Notched Laser-Cut Acrylic Chassis Plate + Hex Bolts & Standoffs
+  // 1. Notched Laser-Cut Acrylic Deck
   add(root, sharedDeckGeo, acrylicMat, -0.005, 0.047, 0);
   const deckEdges = new THREE.LineSegments(new THREE.EdgesGeometry(sharedDeckGeo, 25), acrylicEdge);
   deckEdges.position.set(-0.005, 0.047, 0);
@@ -179,13 +220,12 @@ export function createRealisticRobot(scene, opts = {}) {
   for (const bx of [-0.072, 0.062]) for (const bz of [-0.082, 0.082])
     add(root, new THREE.CylinderGeometry(0.0032, 0.0032, 0.009, 6), chromeMat, bx, 0.046, bz);
 
-  // 2. 4× Yellow TT Motors + Slotted Aluminum Brackets + 9-Roller Tapered Barrel Mecanum Wheels
+  // 2. 4× Yellow TT Motors + Slotted Aluminum L-Brackets + 9-Roller Barrel Mecanum Wheels
   const wheelGroups = [];
   for (const [wx, wz, idx] of [[0.078,0.098,0],[0.078,-0.098,1],[-0.082,0.098,2],[-0.082,-0.098,3]]) {
     const side = wz > 0 ? 1 : -1;
     add(root, new THREE.BoxGeometry(0.022, 0.022, 0.046), ttBodyMat, wx, 0.030, wz - side*0.022);
     add(root, new THREE.CylinderGeometry(0.0095, 0.0095, 0.019, 18), chromeMat, wx, 0.030, wz - side*0.049, Math.PI/2, 0, 0);
-    // Slotted aluminum L-bracket + wingnut/bolt detail from photo
     add(root, new THREE.BoxGeometry(0.020, 0.006, 0.018), aluMat, wx, 0.042, wz - side*0.016);
     add(root, new THREE.BoxGeometry(0.020, 0.016, 0.003), aluMat, wx, 0.036, wz - side*0.008);
     add(root, new THREE.CylinderGeometry(0.0025, 0.0025, 0.014, 6), chromeMat, wx, 0.047, wz - side*0.016);
@@ -204,64 +244,56 @@ export function createRealisticRobot(scene, opts = {}) {
     for (let k = 0; k < 9; k++) {
       const a = k / 9 * Math.PI * 2;
       const rg = new THREE.Group();
-      rg.position.set(Math.cos(a) * 0.0242, Math.sin(a) * 0.0242, 0);
-      rg.rotation.z = a;
+      rg.position.set(Math.cos(a) * 0.0242, Math.sin(a) * 0.0242, 0); rg.rotation.z = a;
       const rHolder = new THREE.Group();
-      rHolder.rotation.x = Math.PI / 2;
-      rHolder.rotation.y = (idx === 0 || idx === 3) ? 0.785 : -0.785;
-      const roller = new THREE.Mesh(sharedRollerGeo, rubberMat);
-      roller.castShadow = true; roller.receiveShadow = true;
+      rHolder.rotation.x = Math.PI / 2; rHolder.rotation.y = (idx === 0 || idx === 3) ? 0.785 : -0.785;
+      const roller = new THREE.Mesh(sharedRollerGeo, rubberMat); roller.castShadow = true; roller.receiveShadow = true;
       const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.021, 8), chromeMat);
-      rHolder.add(roller, pin);
-      rg.add(rHolder);
-      wg.add(rg);
+      rHolder.add(roller, pin); rg.add(rHolder); wg.add(rg);
     }
   }
 
-  // 3. Detailed Electronics (830-pt Breadboard, ESP32-WROOM-32, Driver Modules, 2.4" TFT LCD, 18650 Pack, E-Stop, 14 Jumper Wires)
+  // 3. Detailed Electronics matching your exact photo
   add(root, new THREE.BoxGeometry(0.148, 0.009, 0.056), new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.48 }), -0.010, 0.051, -0.006);
   add(root, new THREE.PlaneGeometry(0.146, 0.054), new THREE.MeshStandardMaterial({ map: sharedBBTex, roughness: 0.58 }), -0.010, 0.0558, -0.006, -Math.PI/2, 0, 0);
-  // ESP32-WROOM-32
   add(root, new THREE.BoxGeometry(0.054, 0.0045, 0.026), darkMetal, -0.018, 0.059, -0.010);
   add(root, new THREE.BoxGeometry(0.018, 0.0032, 0.018), chromeMat, -0.034, 0.063, -0.010);
   add(root, new THREE.BoxGeometry(0.007, 0.0035, 0.009), chromeMat,  0.007, 0.062, -0.010);
   add(root, new THREE.BoxGeometry(0.046, 0.003, 0.0022), brassMat, -0.018, 0.0615, -0.021);
   add(root, new THREE.BoxGeometry(0.046, 0.003, 0.0022), brassMat, -0.018, 0.0615,  0.001);
   add(root, new THREE.SphereGeometry(0.0022, 8, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 2.8 }), 0.003, 0.063, -0.005);
-  // 2× Motor/Stepper Driver Breakouts + Aluminum Heatsink
   add(root, new THREE.BoxGeometry(0.020, 0.005, 0.016), new THREE.MeshStandardMaterial({ color: 0x0f756e, roughness: 0.4 }), 0.036, 0.059, -0.018);
   add(root, new THREE.BoxGeometry(0.011, 0.007, 0.011), aluMat, 0.036, 0.065, -0.018);
   add(root, new THREE.BoxGeometry(0.018, 0.005, 0.015), new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.4 }), 0.036, 0.059,  0.006);
 
-  // Red-PCB 2.4" TFT LCD + Ribbon Flex + Pin Header
+  // Red-PCB 2.4" TFT LCD + Metallic SD Cage + Pin Header
   add(root, new THREE.BoxGeometry(0.074, 0.005, 0.046), new THREE.MeshStandardMaterial({ color: 0xc22525, roughness: 0.42 }), -0.055, 0.050, 0.052);
-  add(root, new THREE.BoxGeometry(0.004, 0.004, 0.034), brassMat, -0.020, 0.053, 0.052); // pin header strip
+  add(root, new THREE.BoxGeometry(0.004, 0.004, 0.034), brassMat, -0.020, 0.053, 0.052);
+  add(root, new THREE.BoxGeometry(0.018, 0.003, 0.024), aluMat, -0.088, 0.048, 0.052);
   if (opts.lcdTex) {
     add(root, new THREE.PlaneGeometry(0.056, 0.038), new THREE.MeshStandardMaterial({ map: opts.lcdTex, emissiveMap: opts.lcdTex, emissive: 0xffffff, emissiveIntensity: 0.62, roughness: 0.12 }), -0.057, 0.0532, 0.052, -Math.PI/2, 0, 0);
   } else {
     add(root, new THREE.BoxGeometry(0.056, 0.0015, 0.038), new THREE.MeshStandardMaterial({ color: teamAccent, emissive: teamAccent, emissiveIntensity: 0.35 }), -0.057, 0.0532, 0.052);
   }
 
-  // Dual 18650 Battery Pack + Silver Spring Contacts + Mini 12V Vacuum Pump
+  // Dual 18650 Pack with INR 18650 3.7V Cell Wraps + Mini 12V Vacuum Pump
+  const cellMat = new THREE.MeshStandardMaterial({ map: shared18650Tex, roughness: 0.38, metalness: 0.12 });
   add(root, new THREE.BoxGeometry(0.078, 0.018, 0.042), rubberMat, 0.020, 0.057, 0.064);
   for (const bz of [0.054, 0.074]) {
-    add(root, new THREE.CylinderGeometry(0.009, 0.009, 0.065, 18), darkMetal, 0.020, 0.059, bz, 0, 0, Math.PI/2);
+    add(root, new THREE.CylinderGeometry(0.009, 0.009, 0.065, 18), cellMat, 0.020, 0.059, bz, 0, 0, Math.PI/2);
     add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.069, 12), chromeMat, 0.020, 0.059, bz, 0, 0, Math.PI/2);
   }
   add(root, new THREE.CylinderGeometry(0.013, 0.013, 0.048, 20), aluMat, 0.032, 0.060, -0.058, 0, 0, Math.PI/2);
   add(root, new THREE.BoxGeometry(0.018, 0.024, 0.024), darkMetal, 0.058, 0.060, -0.058);
   add(root, new THREE.SphereGeometry(0.003, 10, 10), vacLedMat, 0.058, 0.074, -0.058);
 
-  // Industrial Red E-Stop Mushroom Button with White STOP Decal
+  // Industrial Red E-Stop + Textured Purple Contactless Card Flap
   add(root, new THREE.BoxGeometry(0.028, 0.022, 0.028), darkMetal, -0.096, 0.058, 0.064);
   add(root, new THREE.CylinderGeometry(0.013, 0.013, 0.008, 18), new THREE.MeshStandardMaterial({ color: 0xf4ca1b, roughness: 0.35 }), -0.096, 0.071, 0.064);
   add(root, new THREE.CylinderGeometry(0.019, 0.016, 0.013, 24), new THREE.MeshStandardMaterial({ color: 0xd41b1b, roughness: 0.25 }), -0.096, 0.080, 0.064);
   add(root, new THREE.CircleGeometry(0.0185, 24), new THREE.MeshStandardMaterial({ map: sharedEstopTex, roughness: 0.28 }), -0.096, 0.0868, 0.064, -Math.PI/2, 0, 0);
+  add(root, new THREE.BoxGeometry(0.0035, 0.044, 0.054), new THREE.MeshStandardMaterial({ map: sharedCardTex, roughness: 0.30 }), -0.110, 0.072, -0.048);
 
-  // Purple NFC/Card Flap from photo
-  add(root, new THREE.BoxGeometry(0.0035, 0.044, 0.054), new THREE.MeshStandardMaterial({ color: 0x52319e, roughness: 0.32 }), -0.110, 0.072, -0.048);
-
-  // Realistic 10-wire Multicolor DuPont Harness
   function addWire(pts, r, color) {
     const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 14, r, 6, false), new THREE.MeshStandardMaterial({ color, roughness: 0.42 }));
     m.castShadow = true; root.add(m);
@@ -276,11 +308,10 @@ export function createRealisticRobot(scene, opts = {}) {
   addWire([[ 0.016,0.062, 0.048],[-0.036,0.085, 0.060],[-0.088,0.064, 0.064]], 0.0014, 0x1e293b);
   addWire([[ 0.038,0.060,-0.018],[0.058,0.088,-0.008],[0.074,0.072, 0.000]], 0.0013, 0x3b82f6);
 
-  // 4. µDelta 1st Gen Vertical Lift Tower (NEMA 17 with CE sticker + Chrome Rods + GT2 Belt)
+  // 4. µDelta 1st Gen Vertical Lift Tower (NEMA 17 + CE sticker + Chrome Rods + GT2 Belt)
   const towerX = 0.104;
   add(root, new THREE.BoxGeometry(0.042, 0.042, 0.042), darkMetal, towerX - 0.030, 0.068, 0);
   add(root, new THREE.BoxGeometry(0.0426, 0.015, 0.0426), aluMat, towerX - 0.030, 0.068, 0);
-  // White CE QC sticker on top of NEMA 17 (just like in your photo!)
   add(root, new THREE.PlaneGeometry(0.016, 0.016), new THREE.MeshStandardMaterial({ map: sharedCeTex, roughness: 0.4 }), towerX - 0.030, 0.0895, 0.005, -Math.PI/2, 0, 0);
   add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.068, 0, 0, 0, Math.PI/2);
   add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.415, 0, 0, 0, Math.PI/2);
@@ -330,7 +361,7 @@ export function createRealisticRobot(scene, opts = {}) {
   }
   updateMainHose();
 
-  // 5. Coaxial Suction Plaque
+  // 5. Coaxial Suction Plaque (with Servo Label Decal + 25T Horn Bolts + 608-2RS Bearings)
   const plaqueOffX = 0.101;
   add(carriageGroup, new THREE.CylinderGeometry(0.004, 0.004, 0.136, 18), chromeMat, 0.088, 0, 0, 0, 0, Math.PI/2);
   add(carriageGroup, new THREE.CylinderGeometry(0.0015, 0.0015, 0.022, 12), brassMat, plaqueOffX + 0.047, 0, 0, Math.PI/2, 0, 0);
@@ -375,11 +406,14 @@ export function createRealisticRobot(scene, opts = {}) {
     }
 
     const srv = SERVOS[cfg.servoKey || 'mg996r'];
+    const srvTex = makeServoLabelTexture(srv.name);
+    const srvLabelMat = new THREE.MeshStandardMaterial({ map: srvTex, roughness: 0.35 });
     const brkX = 0.072;
     add(servoAsm, new THREE.BoxGeometry(0.006, 0.034, 0.056), purpleBrk, brkX, 0, srv.off*0.5);
     add(servoAsm, new THREE.BoxGeometry(0.020, 0.005, 0.012), purpleBrk, brkX - 0.010, T/2 + 0.0025, srv.off*0.5 + 0.024);
     add(servoAsm, new THREE.BoxGeometry(0.020, 0.005, 0.012), purpleBrk, brkX - 0.010, T/2 + 0.0025, srv.off*0.5 - 0.024);
     add(servoAsm, new THREE.BoxGeometry(srv.h, srv.d, srv.w), darkMetal, brkX + srv.h*0.42, 0, srv.off);
+    add(servoAsm, new THREE.PlaneGeometry(srv.h*0.85, srv.w*0.80), srvLabelMat, brkX + srv.h*0.42, srv.d/2 + 0.0005, srv.off, -Math.PI/2, 0, 0);
     add(servoAsm, new THREE.BoxGeometry(0.003, srv.d, srv.w + 0.013), darkMetal, brkX + 0.004, 0, srv.off);
     add(servoAsm, new THREE.CylinderGeometry(0.003, 0.003, 0.009, 14), brassMat, brkX - 0.003, 0, 0, 0, 0, Math.PI/2);
 
