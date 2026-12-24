@@ -117,3 +117,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v11.2_wide_gate_pillars
 - Moved Gate #1 upright pillars out to the outer edges of the rectangular wall zone: gp1=(1.095, +0.60) and gp2=(1.405, +0.60) (200 mm clear archway gap), with the 320 mm lintel centered at (1.250, +0.60) resting solidly on both.
 - Raised X drive clamp from 1.35 -> 1.42 so the robot can actually reach gp2 flush.
+
+## v11.3_gate_stable_release
+- In v11.2 live check, BOTH outer Gate pillars stood upright and the 180° inverted plaque carried the lintel right across them! The lintel toppled during retraction because cups dragged sideways while backing out.
+- In v11.3, settlePause now drops the inverted plaque straight down 45 mm inside the archway (0.55 s) BEFORE backing straight out with str=0, rot=0, fwd=-0.35.

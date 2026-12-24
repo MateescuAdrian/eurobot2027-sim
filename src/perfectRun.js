@@ -333,23 +333,28 @@ export class PerfectRunController {
       fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
-      else if (this.targetBuild.kind === 'lintel') { flipTarget = 180; liftTarget = 216; } // 216mm inverted = stone bottom EXACTLY 320mm flush on both pillars!
+      else if (this.targetBuild.kind === 'lintel') {
+        // Lock yaw/X strictly zero-swing inside the Gate archway while setting lintel flush!
+        flipTarget = 180; liftTarget = 220;
+      }
       else { flipTarget = 0; liftTarget = Math.min(322, 22 + (this.targetBuild.layer || 0) * 110); }
-      if ((Math.abs(state.liftMm - liftTarget) < 10 && d.arrived && settled) || this.phaseTime > 3.2) {
+      if ((Math.abs(state.liftMm - liftTarget) < 8 && d.arrived && settled) || this.phaseTime > 3.2) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;
         this._setPhase('settlePause', `${this.targetBuild.label} — Placed flush!`);
       }
     } else if (this.phase === 'settlePause') {
       wantVac = false; fwd = 0; str = 0; rot = 0;
       flipTarget = this.targetBuild.kind === 'tower' ? 90 : (this.targetBuild.kind === 'lintel' ? 180 : 0);
-      liftTarget = state.liftMm;
-      if (this.phaseTime > 0.25) this._setPhase('retreatBack', 'Backing straight clear');
+      // For inverted 180° lintel, drop the plaque STRAIGHT DOWN 45 mm FIRST before backing out so cups never clip the lintel!
+      liftTarget = this.targetBuild.kind === 'lintel' ? Math.max(0, state.liftMm - 45) : state.liftMm;
+      const waitT = this.targetBuild.kind === 'lintel' ? 0.55 : 0.25;
+      if (this.phaseTime > waitT) this._setPhase('retreatBack', 'Backing straight clear');
     } else if (this.phase === 'retreatBack') {
-      wantVac = false;
+      wantVac = false; str = 0; rot = 0;
       flipTarget = this.targetBuild.kind === 'tower' ? 90 : (this.targetBuild.kind === 'lintel' ? 180 : 0);
-      liftTarget = this.targetBuild.kind === 'lintel' ? Math.max(0, state.liftMm - 18) : Math.min(310, state.liftMm + 22);
-      fwd = -0.45;
-      if (this.phaseTime > 0.85) this._setPhase('retreatUnflip', 'Resetting plaque');
+      liftTarget = this.targetBuild.kind === 'lintel' ? Math.max(0, state.liftMm - 10) : Math.min(310, state.liftMm + 22);
+      fwd = this.targetBuild.kind === 'lintel' ? -0.35 : -0.45;
+      if (this.phaseTime > 0.90) this._setPhase('retreatUnflip', 'Resetting plaque');
     } else if (this.phase === 'retreatUnflip') {
       wantVac = false; fwd = -0.20; flipTarget = 0; liftTarget = 274;
       if (state.flipDeg < 6 || this.phaseTime > 0.90) this._setPhase('select', 'Next task');
