@@ -60,3 +60,6 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 
 ## v8.5_verified_script
 - Fixed inverted Z approach signs in OPTIMAL_RUN_SCRIPT (top wall z=-0.925 now approached from inside table z=+1, bottom wall z=+0.925 approached from z=-1) and mathematically verified every waypoint is inside table bounds with exact plaque aim dot=1.00.
+
+## v8.6_verified_zero_collision
+- Reoriented s1/s2/w1-w3 placeFrom vectors into open courtyard (pf=[0,1] / [0,-1]) and moved wall picks to quarry (0.25, -0.925). Node verifier passed ALL WAYPOINTS VERIFIED OK (zero OOB, zero collisions, aimDot=1.00 on all 7 steps).

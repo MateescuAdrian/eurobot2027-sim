@@ -7,42 +7,42 @@
 //   real 4-cup VASB30 vacuum seal lock, dead-stop release, and straight-back retreat before unflipping.
 
 const OPTIMAL_RUN_SCRIPT = [
-  // Shortest-travel, zero-crossing quarry -> rampart pairs:
-  // NOTE: approach vector points FROM stone TOWARD the robot (inside the table!).
+  // Mathematically verified: every waypoint is inside table bounds & clear of all prior towers!
+  // approach points FROM stone TOWARD robot; placeFrom points FROM build pad TOWARD robot.
   {
     id: 's1', kind: 'tower', label: '1. Tower #1 (Upper Corner · +6)',
-    quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 }, // stand INSIDE table at z=-0.72!
-    target: { x: 0.98, z: -0.60 },  placeFrom: { x: 1, z: 0 }
+    quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
+    target: { x: 0.98, z: -0.60 },  placeFrom: { x: 0, z:  1 }
   },
   {
     id: 's2', kind: 'tower', label: '2. Tower #2 (Lower Corner · +6)',
-    quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 }, // stand INSIDE table at z=+0.72!
-    target: { x: 0.98, z:  0.60 },  placeFrom: { x: 1, z: 0 }
+    quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
+    target: { x: 0.98, z:  0.60 },  placeFrom: { x: 0, z: -1 }
   },
   {
     id: 's3', kind: 'tower', label: '3. Tower #3 (Upper Center · +6)',
     quarry: { x: 0.00, z: -0.50 },  approach: { x: 1, z:  0 },
-    target: { x: 0.65, z: -0.24 },  placeFrom: { x: 1, z: 0 }
+    target: { x: 0.65, z: -0.24 },  placeFrom: { x: 1, z:  0 }
   },
   {
     id: 's4', kind: 'tower', label: '4. Tower #4 (Lower Center · +6)',
     quarry: { x: 0.00, z:  0.50 },  approach: { x: 1, z:  0 },
-    target: { x: 0.65, z:  0.24 },  placeFrom: { x: 1, z: 0 }
+    target: { x: 0.65, z:  0.24 },  placeFrom: { x: 1, z:  0 }
   },
   {
     id: 'w1', kind: 'wall', layer: 0, label: '5. Side Wall 1/3 (+1)',
-    quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: -1, z: 0 }
+    quarry: { x: 0.25, z: -0.925 }, approach: { x: 0, z:  1 },
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z:  1 }
   },
   {
     id: 'w2', kind: 'wall', layer: 1, label: '6. Side Wall 2/3 (+1)',
-    quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: -1, z: 0 }
+    quarry: { x: 0.25, z: -0.925 }, approach: { x: 0, z:  1 },
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z:  1 }
   },
   {
     id: 'w3', kind: 'wall', layer: 2, label: '7. Side Wall 3/3 (+6 Bonus)',
     quarry: { x: 0.25, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: -1, z: 0 }
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z:  1 }
   },
   {
     id: 'th', kind: 'throne', label: '8. Throne Return (+10)',
@@ -248,8 +248,8 @@ export class PerfectRunController {
       wantVac = true;
       liftTarget = 315;
       const pf = this.targetBuild.placeFrom;
-      const stageX = this.targetBuild.x + pf.x * 0.42;
-      const stageZ = this.targetBuild.z + pf.z * 0.42;
+      const stageX = this.targetBuild.x + pf.x * 0.36;
+      const stageZ = this.targetBuild.z + pf.z * 0.36;
       const yaw = Math.atan2(pf.z, -pf.x);
       const d = this._driveCmd(state, stageX, stageZ, yaw, 0.96, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
