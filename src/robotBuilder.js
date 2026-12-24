@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 
 export const SERVOS = {
-  mg996r:   { name:'MG996R',        stall:9.4,  work:5.5,  volt:'4.8–6.0 V', cur:'1.4 A', spline:'25T Metal', mass:55,   w:0.0407, d:0.0197, h:0.0429, off:0.01025 },
-  ds3218:   { name:'DS3218 20kg',   stall:20.5, work:12.0, volt:'6.0–6.8 V', cur:'2.5 A', spline:'25T Metal', mass:60,   w:0.0400, d:0.0200, h:0.0405, off:0.0100  },
-  mg92b:    { name:'TowerPro MG92B',stall:3.5,  work:2.0,  volt:'5.0–6.0 V', cur:'0.8 A', spline:'Micro',     mass:13.8, w:0.0228, d:0.0120, h:0.0310, off:0.0057  },
-  ad002:    { name:'Adeept AD002',  stall:2.0,  work:0.9,  volt:'4.8–6.0 V', cur:'0.6 A', spline:'Micro',     mass:13.0, w:0.0228, d:0.0122, h:0.0285, off:0.0057  },
-  generic6: { name:'6 kg·cm Servo', stall:6.0,  work:3.0,  volt:'6.0 V',     cur:'1.1 A', spline:'25T',       mass:42.0, w:0.0380, d:0.0185, h:0.0380, off:0.0095  }
+  miuzei15: { name:'Miuzei 15kg',   stall:15.0, work:8.5,  volt:'4.8–7.4 V', cur:'2.0 A', speed:'0.13 s/60°', pwm:'0.5–2.5 ms', cable:'320 mm', spline:'25T Copper-Metal', mass:58,   w:0.0407, d:0.0200, h:0.0405, off:0.0100  },
+  mg996r:   { name:'MG996R',        stall:9.4,  work:5.5,  volt:'4.8–6.0 V', cur:'1.4 A', speed:'0.17 s/60°', pwm:'0.5–2.5 ms', cable:'300 mm', spline:'25T Metal',        mass:55,   w:0.0407, d:0.0197, h:0.0429, off:0.01025 },
+  ds3218:   { name:'DS3218 20kg',   stall:20.5, work:12.0, volt:'6.0–6.8 V', cur:'2.5 A', speed:'0.14 s/60°', pwm:'0.5–2.5 ms', cable:'300 mm', spline:'25T Metal',        mass:60,   w:0.0400, d:0.0200, h:0.0405, off:0.0100  },
+  mg92b:    { name:'TowerPro MG92B',stall:3.5,  work:2.0,  volt:'5.0–6.0 V', cur:'0.8 A', speed:'0.08 s/60°', pwm:'0.5–2.5 ms', cable:'250 mm', spline:'Micro',            mass:13.8, w:0.0228, d:0.0120, h:0.0310, off:0.0057  },
+  ad002:    { name:'Adeept AD002',  stall:2.0,  work:0.9,  volt:'4.8–6.0 V', cur:'0.6 A', speed:'0.10 s/60°', pwm:'0.5–2.5 ms', cable:'250 mm', spline:'Micro',            mass:13.0, w:0.0228, d:0.0122, h:0.0285, off:0.0057  },
+  generic6: { name:'6 kg·cm Servo', stall:6.0,  work:3.0,  volt:'6.0 V',     cur:'1.1 A', speed:'0.16 s/60°', pwm:'0.5–2.5 ms', cable:'300 mm', spline:'25T',              mass:42.0, w:0.0380, d:0.0185, h:0.0380, off:0.0095  }
 };
 
 export const SKINS = {
@@ -381,7 +382,7 @@ export function createRealisticRobot(scene, opts = {}) {
     plaqueParts.length = 0; clampTop.clear(); clampBot.clear(); servoAsm.clear();
     boltMeshes.length = 0; cupMeshes.length = 0;
 
-    const T = (cfg.plateTMm || 4) / 1000, cupR = ((cfg.cupDMm || 25)/2)/1000, cupH = (cfg.cupHMm || 18)/1000;
+    const T = (cfg.plateTMm || 4) / 1000, cupR = ((cfg.cupDMm || 30)/2)/1000, cupH = (cfg.cupHMm || 26)/1000;
     plaqueParts.push(
       add(plaqueGroup, new THREE.BoxGeometry(0.154, T, 0.038), plaqueMat, 0, 0,  0.036),
       add(plaqueGroup, new THREE.BoxGeometry(0.154, T, 0.038), plaqueMat, 0, 0, -0.036),
@@ -405,7 +406,7 @@ export function createRealisticRobot(scene, opts = {}) {
       plaqueParts.push(bm); boltMeshes.push(bm);
     }
 
-    const srv = SERVOS[cfg.servoKey || 'mg996r'];
+    const srv = SERVOS[cfg.servoKey || 'miuzei15'];
     const srvTex = makeServoLabelTexture(srv.name);
     const srvLabelMat = new THREE.MeshStandardMaterial({ map: srvTex, roughness: 0.35 });
     const brkX = 0.072;
@@ -420,9 +421,12 @@ export function createRealisticRobot(scene, opts = {}) {
     const cMat = cfg.vacuumOn ? cupMatOn : cupMatOff;
     for (const [cx, cz] of [[-0.056, 0.038],[0.056, 0.038],[-0.056, -0.038],[0.056, -0.038]]) {
       plaqueParts.push(add(plaqueGroup, new THREE.CylinderGeometry(0.0036, 0.0036, T + 0.008, 12), brassMat, cx, 0.002, cz));
-      const c1 = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.64, cupR*0.64, cupH*0.45, 20), cMat, cx, -(T/2 + cupH*0.26), cz);
-      const c2 = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.52, cupR, cupH*0.76, 22), cMat, cx, -(T/2 + cupH*0.62), cz);
-      plaqueParts.push(c1, c2); cupMeshes.push(c1, c2);
+      // VASB30 1.5-fold bellows silicone suction cup profile
+      const stem = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.42, cupR*0.46, cupH*0.24, 18), cMat, cx, -(T/2 + cupH*0.12), cz);
+      const b1   = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.46, cupR*0.86, cupH*0.26, 22), cMat, cx, -(T/2 + cupH*0.35), cz);
+      const b2   = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.86, cupR*0.56, cupH*0.20, 22), cMat, cx, -(T/2 + cupH*0.57), cz);
+      const lip  = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.56, cupR,      cupH*0.36, 24), cMat, cx, -(T/2 + cupH*0.82), cz);
+      plaqueParts.push(stem, b1, b2, lip); cupMeshes.push(stem, b1, b2, lip);
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(cx, T/2 + 0.005, cz),
         new THREE.Vector3((cx - 0.048)*0.5, T/2 + 0.020, cz*0.5),

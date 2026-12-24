@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v7.0)</title>
+<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v7.1)</title>
 <style>
   :root {
     --bg: #0e1013;
@@ -306,7 +306,7 @@
   <div class="home-overlay" id="menuOverlay">
     <div class="home-rail">
       <div class="title-block">
-        <div class="kicker">Eurobot Junior 2027 &middot; Simulation v7.0</div>
+        <div class="kicker">Eurobot Junior 2027 &middot; Simulation v7.1</div>
         <h1>CAMELOT 2027</h1>
         <div class="title-meta">
           <span>HIGH SCORE <b id="menuHi">0</b> PTS</span>
@@ -363,7 +363,8 @@
 
           <span class="mg-lbl">Live 3D Hardware Test &amp; Servo Preset</span>
           <select id="anaServo">
-            <option value="mg996r" selected>MG996R (9.4 kg·cm, 55g, 25T, 10.25mm offset)</option>
+            <option value="miuzei15" selected>Miuzei Digital 15kg 180° (0.13s/60°, 4.8–7.4V, PWM 0.5–2.5ms)</option>
+            <option value="mg996r">MG996R (9.4 kg·cm, 55g, 25T, 10.25mm offset)</option>
             <option value="ds3218">DS3218 20kg (20.5 kg·cm, 60g, 25T, 10.0mm offset)</option>
             <option value="mg92b">TowerPro MG92B (3.5 kg·cm, 13.8g, Micro)</option>
             <option value="ad002">Adeept AD002 / MG90S (2.0 kg·cm, 13g)</option>
@@ -473,16 +474,17 @@
     <div class="section">
       <h2>Servo &amp; Suction</h2>
       <select id="selServo">
-        <option value="mg996r" selected>MG996R (9.4 kg·cm, 55g)</option>
+        <option value="miuzei15" selected>Miuzei 15kg (0.13s/60°, 4.8–7.4V)</option>
+        <option value="mg996r">MG996R (9.4 kg·cm, 55g)</option>
         <option value="ds3218">DS3218 (20.5 kg·cm, 60g)</option>
         <option value="mg92b">MG92B (3.5 kg·cm, 13.8g)</option>
         <option value="ad002">AD002 (2.0 kg·cm, 13g)</option>
         <option value="generic6">Generic 6 kg·cm</option>
       </select>
-      <label class="slider-lbl"><span>Cup Dia</span><b id="vCupD">25 mm</b></label>
-      <input type="range" id="sCupD" min="14" max="42" step="1" value="25" />
-      <label class="slider-lbl"><span>Cup Height</span><b id="vCupH">18 mm</b></label>
-      <input type="range" id="sCupH" min="8" max="34" step="1" value="18" />
+      <label class="slider-lbl"><span>Cup Dia (VASB30)</span><b id="vCupD">30 mm</b></label>
+      <input type="range" id="sCupD" min="14" max="42" step="1" value="30" />
+      <label class="slider-lbl"><span>Cup Height</span><b id="vCupH">26 mm</b></label>
+      <input type="range" id="sCupH" min="8" max="34" step="1" value="26" />
       <label class="slider-lbl"><span>Vacuum</span><b id="vVacP">-55 kPa</b></label>
       <input type="range" id="sVacP" min="15" max="85" step="1" value="55" />
       <label class="slider-lbl"><span>Plate T</span><b id="vPlateT">4.0 mm</b></label>

@@ -27,3 +27,6 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v7.0_robot_analyzer_3d
 - Added interactive 3D Robot Analyzer tab (`Analyze`) with 6 clickable 3D-projected callout pins, smooth subsystem camera focus, live datasheet telemetry (exact servo specs: stall/working torque, voltage, current, spline, dimensions, 10.25 mm Y-offset, 4-cup vacuum force & ground clearance, 608-2RS/dog-clutch, uDelta NEMA 17 + custom STL holder, Mecanum kinematics, electronics deck), and live 3D test sliders (Lift Z, Plaque Flip, Explode Sandwich, Vacuum).
 - Upgraded photo-faithful 3D robot visuals: INR 18650 3.7V battery wraps, purple contactless card flap, rear metallic SD card cage on 2.4" TFT LCD, and dynamic servo label decal.
+
+## v7.1_exact_hardware_specs
+- Locked in user's exact real hardware specs as default everywhere (Analyze tab + Tuning drawer + 3D model): Miuzei Digital Servo 15kg 180° (0.13s/60°, 4.8-7.4V, PWM 0.5-2.5ms, copper-to-metal gears, 320mm cable, 25T), JXD VASB30 1.5-fold bellows silicone suction cups (modeled with real bellow profile), 370 micro diaphragm vacuum pump (3.7/6/12V), ESP32-S3, DRV8833 motor drivers, and 2x 18650 Li-Ion pack.

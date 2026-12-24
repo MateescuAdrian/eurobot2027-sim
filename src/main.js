@@ -79,7 +79,7 @@ const state = {
   wheelAng: [0, 0, 0, 0],
 
   liftMm: 140, flipDeg: 0, explode: 0, vacuumOn: false,
-  servoKey: 'mg996r', cupDMm: 25, cupHMm: 18, vacKpa: 55, plateTMm: 4.0, massG: 90,
+  servoKey: 'miuzei15', cupDMm: 30, cupHMm: 26, vacKpa: 55, plateTMm: 4.0, massG: 90,
 
   keyLayout: 'AZERTY', keys: {}, pad: {},
   camMode: 'follow',
@@ -724,24 +724,26 @@ async function init() {
         title: `01 · Coaxial Flip Servo — ${srv.name}`,
         rows: [
           ['Stall / Working Torque', `${srv.stall.toFixed(1)} / ${srv.work.toFixed(1)} kg·cm`],
-          ['Operating Voltage', `${srv.volt} (${srv.cur} stall)`],
+          ['Speed & Voltage', `${srv.speed} @ ${srv.volt}`],
+          ['PWM Signal / Cable', `${srv.pwm} · ${srv.cable}`],
           ['Output Spline', srv.spline],
           ['Body Dimensions', `${(srv.w*1000).toFixed(1)} × ${(srv.d*1000).toFixed(1)} × ${(srv.h*1000).toFixed(1)} mm (${srv.mass} g)`],
-          ['Critical Bracket Y-Offset', `${(srv.off*1000).toFixed(2)} mm coaxial alignment`],
+          ['Bracket Y-Offset', `${(srv.off*1000).toFixed(2)} mm coaxial alignment`],
           ['Loaded Peak Torque', `${peakKgCm.toFixed(2)} kg·cm (SF ${srvSF.toFixed(1)}×)`]
         ],
         note: 'Mounted on MidPlane_Servo_Bracket. Pure rotational torque drives the 25T horn & dog clutch; radial bending loads are isolated by the dual 608-2RS bearings.'
       },
       suction: {
-        title: '02 · 4× Vacuum Suction Plaque',
+        title: '02 · JXD VASB30 1.5-Fold Bellows Suction',
         rows: [
-          ['Cup Configuration', `4× Ø${state.cupDMm} mm silicone (112 × 76 mm span)`],
+          ['Cup Model', `JXD VASB${state.cupDMm} (1.5× bellows silicone)`],
           ['Cup Height / Plate', `${state.cupHMm} mm cup · ${state.plateTMm.toFixed(1)} mm plaque`],
+          ['Vacuum Pump', '370 Micro Diaphragm (3.7 / 6 / 12 V)'],
           ['Vacuum Pressure', `-${state.vacKpa} kPa (75% seal efficiency)`],
           ['4-Cup Holding Force', `${fVacN.toFixed(1)} N vs ${stoneN.toFixed(2)} N stone (${vacSF.toFixed(1)}×)`],
           ['Ground Margin @ Z=0', `${clearanceMm >= 0 ? '+' : ''}${clearanceMm.toFixed(1)} mm clearance`]
         ],
-        note: 'Manifold routes 4 silicone tubes to the deck diaphragm pump. Flipping 90° erects Camelot Towers; 0° flat-stacks 3-stone Walls.'
+        note: 'Single/double 1.5-fold silicone bellows flex to seal corrugated cardboard stones, driven by the 370 negative-pressure diaphragm vacuum pump.'
       },
       bearings: {
         title: '03 · Split-Sandwich 608-2RS & Dog Clutch',
@@ -779,13 +781,14 @@ async function init() {
       elec: {
         title: '06 · Electronics Deck, Power & Safety',
         rows: [
-          ['Main Controller', 'ESP32 DevKit on 830-pt white breadboard'],
+          ['Main Controller', 'ESP32-S3 DevKit on 830-pt breadboard'],
+          ['Motor Drivers', 'DRV8833 dual H-bridge driver(s)'],
+          ['Vacuum Pump', '370 Micro Diaphragm (3.7 / 6 / 12 V)'],
           ['Telemetry Display', '2.4" TFT LCD (red PCB + rear SD cage)'],
-          ['Battery Pack', '2S Dual INR 18650 3.7V Li-Ion (7.4 V nom)'],
-          ['Emergency Stop', 'Red mushroom NC E-Stop (STOP cap)'],
-          ['Start / Team Flap', 'Purple contactless card trigger']
+          ['Battery Pack', '2× 18650 Li-Ion (2S pack)'],
+          ['Safety & Start', 'Red E-Stop mushroom + purple card flap']
         ],
-        note: 'Modeled directly from your real robot build photo: transparent acrylic deck, 18650 twin pack, breadboard jumper harness, and live-updating 2.4" TFT.'
+        note: 'Exact specs from your real robot build: ESP32-S3 + DRV8833 + 370 diaphragm vacuum pump + 2× 18650 pack on notched clear acrylic chassis.'
       }
     };
     const info = specs[state.analyzePart] || specs.servo;
