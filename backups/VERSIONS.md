@@ -35,3 +35,8 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 - Added realistic physical & Eurobot Junior 2027 height limits: LIFT_BASE_Y=76 mm, LIFT_RAIL_MAX_MM=322 mm (top/bottom mechanical hard-stop collars visible in red on the chrome rods), EUROBOT_START_MAX_MM=350 mm dashed reference frame in the Analyze tab.
 - Added flip-angle-aware plaque floor clearance () so flipping the 154 mm plaque to 90° auto-raises Z and never clips the table in either gameplay or the Analyze tab.
 - Added live Height Limit badge in the telemetry HUD & carriage top / floor clearance rows in the Analyze tab.
+
+## v8.0_zero_cheat_perfect_run
+- Added dedicated Perfect Run tab (`Perfect`) with a strictly zero-cheat autonomous controller (`src/perfectRun.js`).
+- Zero snaps/teleports: outputs only human-equivalent drive/lift/flip/vacuum commands fed through the exact same player speed (0.54 m/s), acceleration, uDelta rail limits (0-322 mm), flip speed (140 deg/s), real VASB30 4-cup vacuum seal check, and real gravity release.
+- Includes 1x/2x/4x fixed-substep playback, live mission plan checklist, and live zero-cheat verification telemetry.

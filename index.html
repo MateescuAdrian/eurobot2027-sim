@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v7.2)</title>
+<title>CAMELOT 2027 — Eurobot Junior 3D Simulator (v8.0)</title>
 <style>
   :root {
     --bg: #0e1013;
@@ -163,11 +163,11 @@
   .title-meta { display: flex; align-items: center; gap: 12px; margin-top: 7px; font-family: ui-monospace, monospace; font-size: 12px; color: var(--ink-dim); }
   .title-meta b { color: var(--yellow); }
 
-  .nav-tabs { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 2px solid var(--border); }
+  .nav-tabs { display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 2px solid var(--border); }
   .nav-tab {
     background: transparent; border: none; border-bottom: 3px solid transparent;
-    color: var(--ink-dim); padding: 9px 2px; font-size: 10.8px; font-weight: 800;
-    letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer; margin-bottom: -2px;
+    color: var(--ink-dim); padding: 9px 1px; font-size: 9.8px; font-weight: 800;
+    letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; margin-bottom: -2px;
   }
   .nav-tab:hover { color: var(--ink); }
   .nav-tab.active { color: var(--ink); border-bottom-color: var(--yellow); }
@@ -226,6 +226,24 @@
   .ds-row span { color: var(--ink-dim); }
   .ds-row b { color: var(--ink); text-align: right; }
   .ds-note { font-size: 10.5px; color: var(--ink-dim); margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--border); line-height: 1.45; }
+
+  /* Perfect Run Verification List */
+  .pr-status {
+    background: #101216; border: 1px solid var(--border); border-left: 3px solid var(--green);
+    border-radius: 3px; padding: 9px 11px; margin-bottom: 10px;
+    font-family: ui-monospace, monospace; font-size: 11px;
+  }
+  .pr-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .pr-kpi { background: #101216; border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px; text-align: center; }
+  .pr-kpi span { display: block; font-size: 9px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.6px; }
+  .pr-kpi b { font-family: ui-monospace, monospace; font-size: 15px; color: var(--yellow); }
+  .pr-checks { display: flex; flex-direction: column; gap: 3px; font-family: ui-monospace, monospace; font-size: 10.5px; margin-bottom: 10px; }
+  .pr-chk { display: flex; justify-content: space-between; padding: 3px 6px; background: #12151a; border-radius: 2px; }
+  .pr-chk b { color: #4ade80; }
+  .pr-list { display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; margin-bottom: 10px; font-family: ui-monospace, monospace; font-size: 10.5px; }
+  .pr-item { display: flex; justify-content: space-between; padding: 4px 7px; background: #101216; border: 1px solid var(--border); border-radius: 2px; color: var(--ink-dim); }
+  .pr-item.done { border-color: #1f5c3a; color: #4ade80; }
+  .pr-item.active { border-color: var(--yellow); color: var(--ink); }
 
   #drawer {
     position: absolute; top: 0; right: 0; bottom: 0; width: 296px; z-index: 22;
@@ -307,7 +325,7 @@
   <div class="home-overlay" id="menuOverlay">
     <div class="home-rail">
       <div class="title-block">
-        <div class="kicker">Eurobot Junior 2027 &middot; Simulation v7.2</div>
+        <div class="kicker">Eurobot Junior 2027 &middot; Simulation v8.0</div>
         <h1>CAMELOT 2027</h1>
         <div class="title-meta">
           <span>HIGH SCORE <b id="menuHi">0</b> PTS</span>
@@ -319,6 +337,7 @@
       <div class="nav-tabs">
         <button class="nav-tab active" data-tab="play">Play</button>
         <button class="nav-tab" data-tab="analyze">Analyze</button>
+        <button class="nav-tab" data-tab="perfect">Perfect</button>
         <button class="nav-tab" data-tab="lobbies">Lobbies</button>
         <button class="nav-tab" data-tab="garage">Garage</button>
         <button class="nav-tab" data-tab="rules">Rules</button>
@@ -382,6 +401,41 @@
           <div class="grid2" style="margin-top:8px;">
             <button class="btn" id="anaVacBtn">Test Vacuum: OFF</button>
             <button class="btn" id="anaResetCam">Reset 3D View</button>
+          </div>
+        </div>
+
+        <!-- TAB: ZERO-CHEAT PERFECT RUN -->
+        <div class="tab-pane" id="tab-perfect">
+          <div class="pr-kpis">
+            <div class="pr-kpi"><span>Clock</span><b id="prClock">100.0s</b></div>
+            <div class="pr-kpi"><span>Score</span><b id="prScore">0 PTS</b></div>
+            <div class="pr-kpi"><span>Speed</span><b id="prSpd">0.00 m/s</b></div>
+          </div>
+
+          <div class="pr-status" id="prTask">Idle — press Start Run to watch a real zero-cheat 100s match.</div>
+
+          <span class="mg-lbl">Zero-Cheat Verification (Exact Player Physics)</span>
+          <div class="pr-checks">
+            <div class="pr-chk"><span>Snaps / Teleports</span><b id="prChkSnap">0 (CLEAN)</b></div>
+            <div class="pr-chk"><span>Max Drive Speed (&le; 0.54 m/s)</span><b id="prChkSpd">0.00 m/s</b></div>
+            <div class="pr-chk"><span>Own-Half Limit (X &ge; -0.14 m)</span><b id="prChkHalf">1.20 m OK</b></div>
+            <div class="pr-chk"><span>Real Vacuum Seal Locks</span><b id="prChkSeal">0</b></div>
+            <div class="pr-chk"><span>Real uDelta Z (0–322 mm)</span><b id="prChkLift">140 mm</b></div>
+          </div>
+
+          <span class="mg-lbl">Mission Plan</span>
+          <div class="pr-list" id="prPlanList"></div>
+
+          <span class="mg-lbl">Playback Speed</span>
+          <div class="seg3">
+            <button class="seg-btn active" data-prspd="1">1&times; Real</button>
+            <button class="seg-btn" data-prspd="2">2&times; Fast</button>
+            <button class="seg-btn" data-prspd="4">4&times; Turbo</button>
+          </div>
+
+          <div class="grid2">
+            <button class="btn-primary" id="btnStartPerfect" style="padding:10px 8px;font-size:12px;">Start Run</button>
+            <button class="btn" id="btnStopPerfect" style="padding:10px 8px;">Stop / Reset</button>
           </div>
         </div>
 

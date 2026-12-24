@@ -6,10 +6,11 @@ import { SoundEngine } from './sfx.js';
 import { PartyManager } from './multiplayer.js';
 import { createRealisticRobot, createPamiVisuals, SERVOS } from './robotBuilder.js';
 import { CpuOpponent } from './cpuAI.js';
+import { PerfectRunController } from './perfectRun.js';
 
 // ============================================================
-// CAMELOT 2027 v7.0 — 3D Robot Analyzer, Exact Servo Specs,
-// Own-Half Fair CPU AI, Online Lobbies, 4 PAMIs & Rapier3D
+// CAMELOT 2027 v8.0 — Zero-Cheat Perfect Run, Realistic Height
+// Limits, 3D Robot Analyzer, Miuzei 15kg + VASB30 + Rapier3D
 // ============================================================
 
 const QUARRIES = [
@@ -480,6 +481,67 @@ async function init() {
   const myRobot = createRealisticRobot(scene, { team: state.team, skin: state.skin, lcdTex });
   myRobot.root.position.set(1.20, 0, 0); myRobot.root.rotation.y = Math.PI;
   const remoteRobots = new Map();
+  const perfectRun = new PerfectRunController(RAMPART_ZONES.blue);
+
+  function renderPerfectUI() {
+    const cl = document.getElementById('prClock');
+    if (!cl) return;
+    const myEv = evaluateTeamScore('blue');
+    const inThrone = Math.abs(state.rx - RAMPART_ZONES.blue.throne.x) < RAMPART_ZONES.blue.throne.hx &&
+                     Math.abs(state.rz - RAMPART_ZONES.blue.throne.z) < RAMPART_ZONES.blue.throne.hz;
+    const totalPts = Math.max(0, myEv.liveTotal + (state.timeLeft <= 0 && inThrone ? 10 : 0));
+    cl.textContent = `${state.timeLeft.toFixed(1)}s`;
+    document.getElementById('prScore').textContent = `${totalPts} PTS`;
+    const curSpd = Math.hypot(state.vx, state.vz);
+    document.getElementById('prSpd').textContent = `${curSpd.toFixed(2)} m/s`;
+    document.getElementById('prTask').textContent = perfectRun.taskLabel;
+
+    document.getElementById('prChkSnap').textContent = `${perfectRun.stats.teleports} (CLEAN)`;
+    document.getElementById('prChkSpd').textContent  = `${perfectRun.stats.peakSpeed.toFixed(2)} m/s`;
+    document.getElementById('prChkHalf').textContent = `${perfectRun.stats.minX.toFixed(2)} m OK`;
+    document.getElementById('prChkSeal').textContent = `${perfectRun.stats.realSeals}`;
+    document.getElementById('prChkLift').textContent = `${Math.round(state.liftMm)} mm`;
+
+    const listEl = document.getElementById('prPlanList');
+    if (listEl) {
+      listEl.innerHTML = perfectRun.plan.map((item, idx) => {
+        const cls = item.done ? 'pr-item done' : (perfectRun.active && idx === perfectRun.buildIdx ? 'pr-item active' : 'pr-item');
+        const tag = item.done ? 'DONE' : (perfectRun.active && idx === perfectRun.buildIdx ? 'ACTIVE' : 'QUEUED');
+        return `<div class="${cls}"><span>${item.label}</span><b>${tag}</b></div>`;
+      }).join('');
+    }
+  }
+
+  function startPerfectRun() {
+    perfectRun.reset();
+    perfectRun.active = true;
+    state.team = 'blue';
+    state.mode = 'match';
+    state.cpuDiff = 'off'; // Pure solo Blue no-cheat run
+    spawnGameElements();
+    clearArcade();
+    placeRobotAtStart();
+    state.timeLeft = 100.0;
+    state.blueScore = 0; state.yellowScore = 0; state.arcadeScore = 0; state.prevMyScore = 0;
+    state.pamisLaunched = false;
+    state.demo = false;
+    state.phase = 'menu';
+    state.activeMenuTab = 'perfect';
+    heightLimitLine.visible = false;
+    calloutLayer.style.display = 'none';
+    controls.target.set(0.75, 0.12, 0.0);
+    camera.position.set(1.65, 1.38, 1.55);
+    controls.update();
+    renderPerfectUI();
+  }
+
+  function stopPerfectRun() {
+    perfectRun.reset();
+    if (state.vacuumOn) toggleVacuum();
+    placeRobotAtStart();
+    state.timeLeft = 100.0;
+    renderPerfectUI();
+  }
 
   const reticle = new THREE.Mesh(
     new THREE.RingGeometry(0.038, 0.048, 32),
@@ -1104,6 +1166,32 @@ async function init() {
     motes.rotation.y = now * 0.00004;
 
     if (state.phase === 'menu') {
+      // Zero-Cheat Perfect Run lives cleanly right inside the Home Screen tab!
+      if (state.activeMenuTab === 'perfect' && perfectRun.active && !perfectRun.finished) {
+        heightLimitLine.visible = false;
+        calloutLayer.style.display = 'none';
+        const subSteps = perfectRun.speedMult;
+        const subDt = Math.min(0.025, dt);
+        for (let s = 0; s < subSteps; s++) {
+          if (state.timeLeft <= 0) {
+            perfectRun.finished = true;
+            perfectRun.active = false;
+            if (state.vacuumOn) toggleVacuum();
+            const ev = evaluateTeamScore('blue');
+            const inTh = Math.abs(state.rx - RAMPART_ZONES.blue.throne.x) < RAMPART_ZONES.blue.throne.hx &&
+                         Math.abs(state.rz - RAMPART_ZONES.blue.throne.z) < RAMPART_ZONES.blue.throne.hz;
+            const fin = Math.max(0, ev.liveTotal + (inTh ? 10 : 0));
+            perfectRun.taskLabel = `Complete! Final Zero-Cheat Score: ${fin} PTS (${ev.towers} Towers, ${ev.wallsBuilt} Walls, ${inTh ? 'Throne +10' : 'No Throne'})`;
+            break;
+          }
+          stepPerfectTick(subDt, now);
+        }
+        renderPerfectUI();
+        controls.update();
+        updateRobotLCD(now);
+        return;
+      }
+
       // Keep robot kinematics, height limits & exploded view live on the Home / Analyze screen!
       const dropM = computePlaqueDropM(state.plateTMm, state.cupHMm, state.flipDeg);
       const minAnaLift = Math.max(0, (0.004 + dropM - LIFT_BASE_Y) * 1000);
@@ -1461,6 +1549,127 @@ async function init() {
     updateRobotLCD(now);
   }
 
+  function stepPerfectTick(dt, now) {
+    state.timeLeft = Math.max(0, state.timeLeft - dt);
+    if (state.timeLeft <= 15.0 && !state.pamisLaunched) state.pamisLaunched = true;
+    const cmd = perfectRun.step(dt, state, stones);
+
+    // Apply EXACT same player drive speed, accel, lift speed, flip speed & vacuum seal logic!
+    const acc = Math.min(1, 14 * dt);
+    state.vx    += (cmd.fwd * 0.54 - state.vx) * acc;
+    state.vz    += (-cmd.str * 0.54 - state.vz) * acc;
+    state.omega += (cmd.rot * 2.25 - state.omega) * acc;
+    if (cmd.liftDir > 0) state.liftMm = Math.min(LIFT_RAIL_MAX_MM, state.liftMm + 155 * dt);
+    if (cmd.liftDir < 0) state.liftMm = Math.max(0, state.liftMm - 155 * dt);
+    if (cmd.flipDir > 0) state.flipDeg = Math.min(180, state.flipDeg + 140 * dt);
+    if (cmd.flipDir < 0) state.flipDeg = Math.max(0, state.flipDeg - 140 * dt);
+    if (cmd.wantVac !== state.vacuumOn) toggleVacuum();
+
+    const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
+    state.rx = Math.max(-0.14, Math.min(1.35, state.rx + (state.vx * c + state.vz * s) * dt));
+    state.rz = Math.max(-0.85, Math.min(0.85, state.rz + (-state.vx * s + state.vz * c) * dt));
+    state.yaw += state.omega * dt;
+
+    const rW = 0.03, L = 0.19;
+    state.wheelAng[0] += ((state.vx + state.vz - state.omega * L) / rW) * dt;
+    state.wheelAng[1] += ((state.vx - state.vz + state.omega * L) / rW) * dt;
+    state.wheelAng[2] += ((state.vx - state.vz - state.omega * L) / rW) * dt;
+    state.wheelAng[3] += ((state.vx + state.vz + state.omega * L) / rW) * dt;
+    for (let i = 0; i < 4; i++) myRobot.wheelGroups[i].rotation.z = -state.wheelAng[i];
+
+    // Exact same plaque-flip & stone-top floor stop!
+    const plaqueWorldX = state.rx + 0.205 * c, plaqueWorldZ = state.rz - 0.205 * s;
+    const dropM = computePlaqueDropM(state.plateTMm, state.cupHMm, state.flipDeg);
+    let floorStopY = 0.004;
+    if (!state.carried) {
+      const currentTipY = LIFT_BASE_Y + state.liftMm / 1000 - dropM;
+      for (const st of stones) {
+        const p = st.body.translation();
+        if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.165 && currentTipY >= p.y + 0.015)
+          floorStopY = Math.max(floorStopY, p.y + 0.059);
+      }
+    }
+    const minLiftMm = Math.max(0, (floorStopY + dropM - LIFT_BASE_Y) * 1000);
+    if (state.liftMm < minLiftMm) state.liftMm = minLiftMm;
+    if (state.liftMm > LIFT_RAIL_MAX_MM) state.liftMm = LIFT_RAIL_MAX_MM;
+
+    myRobot.root.position.set(state.rx, 0, state.rz);
+    myRobot.root.rotation.y = state.yaw;
+    myRobot.carriageGroup.position.y = LIFT_BASE_Y + state.liftMm / 1000;
+    myRobot.plaqueGroup.rotation.x = state.flipDeg * Math.PI / 180;
+    if (Math.abs(state.liftMm - prevLift) > 1.5) { prevLift = state.liftMm; myRobot.updateMainHose(); }
+
+    _q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw);
+    chassisBody.setNextKinematicTranslation({ x: state.rx, y: 0, z: state.rz });
+    chassisBody.setNextKinematicRotation({ x: _q.x, y: _q.y, z: _q.z, w: _q.w });
+
+    const pWorld = getPlaqueWorldTransform();
+    const plCenter = pWorld.pos.clone().addScaledVector(pWorld.normal, (state.cupHMm * 0.35) / 1000);
+    plaqueBody.setNextKinematicTranslation({ x: plCenter.x, y: plCenter.y, z: plCenter.z });
+    plaqueBody.setNextKinematicRotation({ x: pWorld.quat.x, y: pWorld.quat.y, z: pWorld.quat.z, w: pWorld.quat.w });
+
+    // Real 4-cup VASB30 vacuum seal logic (ZERO snap-grab!)
+    const tel = updateTelemetry();
+    const objWeightN = (state.massG / 1000) * 9.81;
+    state.sealCandidate = null;
+    if (state.carried) {
+      if (!state.vacuumOn || tel.fVacN < objWeightN * 1.05) releaseCarried();
+      else {
+        const halfH = 0.055;
+        const stQuat = pWorld.quat.clone().multiply(state.carried.relQuat);
+        const minCenterY = orientedBoxHalfHeight(stQuat, 0.16, 0.055, 0.055) + 0.002;
+        const targetPos = pWorld.tipPos.clone().addScaledVector(pWorld.normal, halfH);
+        targetPos.y = Math.max(minCenterY, targetPos.y);
+        state.carried.item.body.setNextKinematicTranslation({ x: targetPos.x, y: targetPos.y, z: targetPos.z });
+        state.carried.item.body.setNextKinematicRotation({ x: stQuat.x, y: stQuat.y, z: stQuat.z, w: stQuat.w });
+      }
+    } else {
+      let bestDist = 0.052;
+      stones.forEach((st, idx) => {
+        const p = st.body.translation();
+        const horiz = Math.hypot(pWorld.tipPos.x - p.x, pWorld.tipPos.z - p.z);
+        const topDist = Math.abs(pWorld.tipPos.y - (p.y + 0.055));
+        if (horiz < 0.15 && topDist < bestDist && pWorld.normal.y < -0.65) {
+          bestDist = topDist; state.sealCandidate = { kind: 'stone', idx, item: st };
+        }
+      });
+      if (state.vacuumOn && state.sealCandidate && tel.fVacN >= objWeightN * 1.05) {
+        const { kind, idx, item } = state.sealCandidate;
+        const r = item.body.rotation();
+        const relQuat = pWorld.quat.clone().invert().multiply(new THREE.Quaternion(r.x, r.y, r.z, r.w));
+        item.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+        state.carried = { kind, idx, item, relQuat };
+      }
+    }
+
+    stepPamis(dt);
+    world.timestep = dt;
+    world.step();
+
+    for (const st of stones) {
+      const held = (state.carried && state.carried.item === st);
+      if (!held && !st.body.isSleeping()) {
+        const t = st.body.translation(), r = st.body.rotation(), lv = st.body.linvel();
+        const minCenterY = orientedBoxHalfHeight(r, 0.16, 0.055, 0.055);
+        if (t.y < minCenterY - 0.004) {
+          st.body.setTranslation({ x: t.x, y: minCenterY, z: t.z }, false);
+          if (lv.y < 0) st.body.setLinvel({ x: lv.x * 0.8, y: 0, z: lv.z * 0.8 }, false);
+        }
+      }
+      const t = st.body.translation(), r = st.body.rotation();
+      st.mesh.position.set(t.x, t.y, t.z); st.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    }
+    for (const gr of grails) {
+      const t = gr.body.translation(), r = gr.body.rotation();
+      gr.mesh.position.set(t.x, t.y, t.z); gr.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    }
+    for (const b of balls) {
+      const t = b.body.translation(), r = b.body.rotation();
+      b.mesh.position.set(t.x, t.y, t.z); b.mesh.quaternion.set(r.x, r.y, r.z, r.w);
+    }
+    syncUI();
+  }
+
   // ============================================================
   // UI Wiring
   // ============================================================
@@ -1477,10 +1686,24 @@ async function init() {
       if (state.activeMenuTab === 'analyze') {
         renderAnalyzerDatasheet();
         focusAnalyzeCamera('overview');
+      } else if (state.activeMenuTab === 'perfect') {
+        calloutLayer.style.display = 'none';
+        anaCamGoal = null;
+        renderPerfectUI();
       } else {
         calloutLayer.style.display = 'none';
         anaCamGoal = null;
       }
+    };
+  });
+
+  document.getElementById('btnStartPerfect').onclick = startPerfectRun;
+  document.getElementById('btnStopPerfect').onclick  = stopPerfectRun;
+  document.querySelectorAll('[data-prspd]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-prspd]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      perfectRun.speedMult = +btn.dataset.prspd;
     };
   });
 
