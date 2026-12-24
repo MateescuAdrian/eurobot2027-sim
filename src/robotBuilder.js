@@ -315,19 +315,19 @@ export function createRealisticRobot(scene, opts = {}) {
   add(root, new THREE.BoxGeometry(0.0426, 0.015, 0.0426), aluMat, towerX - 0.030, 0.068, 0);
   add(root, new THREE.PlaneGeometry(0.016, 0.016), new THREE.MeshStandardMaterial({ map: sharedCeTex, roughness: 0.4 }), towerX - 0.030, 0.0895, 0.005, -Math.PI/2, 0, 0);
   add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.068, 0, 0, 0, Math.PI/2);
-  add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.415, 0, 0, 0, Math.PI/2);
-  add(root, new THREE.BoxGeometry(0.002, 0.348, 0.006), rubberMat, towerX + 0.006, 0.241,  0.0065);
-  add(root, new THREE.BoxGeometry(0.002, 0.348, 0.006), rubberMat, towerX + 0.006, 0.241, -0.0065);
-  add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.390, 20), chromeMat, towerX, 0.240,  0.024);
-  add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.390, 20), chromeMat, towerX, 0.240, -0.024);
-  add(root, new THREE.BoxGeometry(0.024, 0.014, 0.068), bronzePLA, towerX, 0.432, 0);
+  add(root, new THREE.CylinderGeometry(0.007, 0.007, 0.014, 20), aluMat, towerX + 0.002, 0.490, 0, 0, 0, Math.PI/2);
+  add(root, new THREE.BoxGeometry(0.002, 0.422, 0.006), rubberMat, towerX + 0.006, 0.279,  0.0065);
+  add(root, new THREE.BoxGeometry(0.002, 0.422, 0.006), rubberMat, towerX + 0.006, 0.279, -0.0065);
+  add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.465, 20), chromeMat, towerX, 0.278,  0.024);
+  add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.465, 20), chromeMat, towerX, 0.278, -0.024);
+  add(root, new THREE.BoxGeometry(0.024, 0.014, 0.068), bronzePLA, towerX, 0.506, 0);
   add(root, new THREE.BoxGeometry(0.028, 0.010, 0.068), bronzePLA, towerX, 0.049, 0);
   // Physical top & bottom mechanical limit-switch collars on guide rods
   const limMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, metalness: 0.25 });
   add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.056,  0.024);
   add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.056, -0.024);
-  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.422,  0.024);
-  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.422, -0.024);
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.496,  0.024);
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.496, -0.024);
 
   const carriageGroup = new THREE.Group();
   carriageGroup.position.set(towerX, 0.212, 0);

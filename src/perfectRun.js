@@ -281,13 +281,15 @@ export class PerfectRunController {
         wantVac = false; this._setPhase('select', 'Missed seal — Retrying');
       }
     } else if (this.phase === 'liftClear') {
-      wantVac = true; liftTarget = 322;
-      if (state.liftMm >= 302 || this.phaseTime > 1.3) {
+      wantVac = true;
+      liftTarget = this.targetBuild.layer === 3 ? 392 : 322;
+      if (state.liftMm >= (liftTarget - 14) || this.phaseTime > 1.5) {
         this.route = this.targetBuild.toTarget || []; this.routeIdx = 0;
         this._setPhase('routeToTarget', `${this.targetBuild.label} — Safe corridor transit`);
       }
     } else if (this.phase === 'routeToTarget') {
-      wantVac = true; liftTarget = 322;
+      wantVac = true;
+      liftTarget = this.targetBuild.layer === 3 ? 392 : 322;
       if (this.routeIdx >= this.route.length) {
         this._setPhase('carry', `${this.targetBuild.label} — Final slide-in`);
       } else {
@@ -298,7 +300,8 @@ export class PerfectRunController {
         if (d.arrived) { this.routeIdx++; this.phaseTime = 0; }
       }
     } else if (this.phase === 'carry') {
-      wantVac = true; liftTarget = 315;
+      wantVac = true;
+      liftTarget = this.targetBuild.layer === 3 ? 392 : 322;
       const pf = this.targetBuild.placeFrom;
       const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.55, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
@@ -316,8 +319,8 @@ export class PerfectRunController {
       fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
-      else if (this.targetBuild.layer === 3) { flipTarget = 0; liftTarget = 322; } // Gate lintel sits atop 320mm pillars!
-      else { flipTarget = 0; liftTarget = Math.min(315, 22 + (this.targetBuild.layer || 0) * 110); }
+      else if (this.targetBuild.layer === 3) { flipTarget = 0; liftTarget = 382; } // Lintel bottom = 320mm flush on both pillars!
+      else { flipTarget = 0; liftTarget = Math.min(322, 22 + (this.targetBuild.layer || 0) * 110); }
       if ((Math.abs(state.liftMm - liftTarget) < 10 && d.arrived && settled) || this.phaseTime > 3.2) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;
         this._setPhase('settlePause', `${this.targetBuild.label} — Placed flush!`);

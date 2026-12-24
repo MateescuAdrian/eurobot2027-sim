@@ -97,3 +97,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v10.1_carried_brick_clearance
 - Widened Gate #1 transit corridors (z=-0.08 to -0.15) to account for the held 320 mm stone (±0.16 m) clearing both vertical pillars.
 - Holds µDelta at full rail max 322 mm during transit and caps rotation speed to 0.65 when carrying so the held brick never swings into neighbors.
+
+## v10.2_gate_lintel_clearance
+- Root cause of knocked-over Gate pillars in screenshot: at lift=322 mm, carried lintel bottom was 0.260 m (60 mm BELOW the 0.320 m top of both pillars!), so sliding it in literally bowled both pillars over.
+- Extended physical uDelta rail travel to LIFT_RAIL_MAX_MM=392 mm (465 mm chrome rods in 3D) so the horizontal lintel transits at 392 mm (bottom=0.330 m, +10 mm clear over both pillars!) and lowers flush onto 382 mm (bottom=0.320 m).
