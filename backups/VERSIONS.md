@@ -101,3 +101,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v10.2_gate_lintel_clearance
 - Root cause of knocked-over Gate pillars in screenshot: at lift=322 mm, carried lintel bottom was 0.260 m (60 mm BELOW the 0.320 m top of both pillars!), so sliding it in literally bowled both pillars over.
 - Extended physical uDelta rail travel to LIFT_RAIL_MAX_MM=392 mm (465 mm chrome rods in 3D) so the horizontal lintel transits at 392 mm (bottom=0.330 m, +10 mm clear over both pillars!) and lowers flush onto 382 mm (bottom=0.320 m).
+
+## v10.3_real_rail_restored
+- Reverted µDelta lift back to exact real hardware dimensions: 390 mm chrome rods, 348 mm belt, LIFT_RAIL_MAX_MM=322 mm (no rail cheating).
+- Restored physically-achievable 80-pt optimal script (2 flat 3-stone walls + 4 upright towers + elevated Golden Grail + 2x PAMIs + Throne Return) while keeping official Eurobot 2027 Gate/Door (+20) scoring detector for manual play or future hardware upgrade.

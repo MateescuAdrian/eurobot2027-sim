@@ -57,7 +57,7 @@ const sfx = new SoundEngine();
 
 // Physical µDelta 1st Gen & Eurobot Junior 2027 Height Limits
 const LIFT_BASE_Y = 0.076;            // Carriage center Y at Z=0 mm (resting on bottom bracket)
-const LIFT_RAIL_MAX_MM = 392;       // Extended stroke (0.468 m center) so a 110 mm lintel clears 320 mm Gate pillars!
+const LIFT_RAIL_MAX_MM = 322;       // Exact real µDelta 1st gen rail stroke (390 mm chrome rods)
 const EUROBOT_START_MAX_MM = 350;   // Eurobot Junior max starting robot height limit
 const PLAQUE_HALF_SPAN_M = 0.077;   // 154 mm plaque half-span (sweeps downward when flipped 90°)
 
