@@ -109,3 +109,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v11.0_flip180_gate
 - Implemented user s 180-degree inverted-plaque trick on the REAL 390 mm / 322 mm µDelta rail (zero hardware modification!):
   - Gate #1 lintel (gl1) grabs flat at 0°, lifts to 255 mm, flips plaque 180° UNDER the block (cups facing UP), transits at 230 mm (stone bottom = 334 mm, +14 mm clear above both 320 mm pillars!), lands flush at 216 mm (stone bottom = 320 mm!), drops cleanly by lowering the plaque 18 mm, backs out, and unflips.
+
+## v11.1_gate_bottom_side
+- Swapped Gate #1 (+23 pts, 180° inverted-plaque lintel) to the bottom side (1.25, +0.60) away from the Blue Golden Grail (z=-0.17) for maximum working clearance.
+- Moved flat 3-stone Wall #2 (+8 pts) to the top side (1.25, -0.60).
