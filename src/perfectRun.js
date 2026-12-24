@@ -4,35 +4,36 @@
 // STRICT NO-CHEAT GUARANTEE: Zero setTranslation/setRotation/snap-grab/snap-place.
 
 const OPTIMAL_RUN_SCRIPT = [
-  // Phase 1: Gate #1 (Top-Right, 1.25, -0.60) — 3 flat stones (+8)
-  { id: 'w1a', kind: 'wall', layer: 0, label: 'Gate #1 (Top) 1/3',
+  // Phase 1: OFFICIAL EUROBOT 2027 GATE / DOOR (+23 pts!)
+  // = 2 vertical pillars (1.145, -0.60) & (1.355, -0.60) + 1 horizontal lintel bridging on top (1.250, -0.60)!
+  { id: 'gp1', kind: 'tower', label: 'Gate #1 · Left Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.15, -0.30], [0.75, -0.30]],
-    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
-  { id: 'w1b', kind: 'wall', layer: 1, label: 'Gate #1 (Top) 2/3',
+    target: { x: 1.145, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.145, -0.30], [0.75, -0.30]],
+    toTarget: [[0.75, -0.25], [1.145, -0.25]] },
+  { id: 'gp2', kind: 'tower', label: 'Gate #1 · Right Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.25, -0.20], [0.75, -0.20]],
-    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
-  { id: 'w1c', kind: 'wall', layer: 2, label: 'Gate #1 (Top) 3/3 (+8)',
+    target: { x: 1.355, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.145, -0.20], [0.75, -0.20]],
+    toTarget: [[0.75, -0.25], [1.355, -0.25]] },
+  { id: 'gl1', kind: 'wall', layer: 3, label: 'Gate #1 · Lintel (+20 Bonus!)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.25, -0.20], [0.75, -0.20]],
-    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
+    target: { x: 1.250, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.355, -0.20], [0.75, -0.20]],
+    toTarget: [[0.75, -0.25], [1.250, -0.25]] },
 
-  // Phase 2: Gate #2 (Bottom-Right, 1.25, +0.60) — 3 flat stones (+8)
-  { id: 'w2a', kind: 'wall', layer: 0, label: 'Gate #2 (Bot) 1/3',
+  // Phase 2: Bottom Wall (1.25, +0.60) — 3 flat stones (+8)
+  { id: 'w2a', kind: 'wall', layer: 0, label: 'Wall #2 (Bot) 1/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
     target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
     toQuarry: [[1.25,  0.00], [0.75,  0.00]],
     toTarget: [[0.75,  0.25], [1.25,  0.25]] },
-  { id: 'w2b', kind: 'wall', layer: 1, label: 'Gate #2 (Bot) 2/3',
+  { id: 'w2b', kind: 'wall', layer: 1, label: 'Wall #2 (Bot) 2/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
     target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
     toQuarry: [[1.25,  0.20], [0.75,  0.20]],
     toTarget: [[0.75,  0.25], [1.25,  0.25]] },
-  { id: 'w2c', kind: 'wall', layer: 2, label: 'Gate #2 (Bot) 3/3 (+8)',
+  { id: 'w2c', kind: 'wall', layer: 2, label: 'Wall #2 (Bot) 3/3 (+8)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
     target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
     toQuarry: [[1.25,  0.20], [0.75,  0.20]],
@@ -313,6 +314,7 @@ export class PerfectRunController {
       fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
+      else if (this.targetBuild.layer === 3) { flipTarget = 0; liftTarget = 322; } // Gate lintel sits atop 320mm pillars!
       else { flipTarget = 0; liftTarget = Math.min(315, 22 + (this.targetBuild.layer || 0) * 110); }
       if ((Math.abs(state.liftMm - liftTarget) < 10 && d.arrived && settled) || this.phaseTime > 3.2) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;

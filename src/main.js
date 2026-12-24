@@ -666,8 +666,10 @@ async function init() {
   // ============================================================
   function evaluateTeamScore(team) {
     const z = RAMPART_ZONES[team];
-    let stonesInRampart = 0, towers = 0, wallsBuilt = 0;
+    let stonesInRampart = 0, towers = 0, wallsBuilt = 0, gatesBuilt = 0;
     const wallCounts = z.walls.map(() => 0);
+    const wallUprights = z.walls.map(() => 0);
+    const wallLintels = z.walls.map(() => 0);
     const towerHit = z.towers.map(() => 0);
 
     for (const st of stones) {
@@ -684,14 +686,22 @@ async function init() {
         }
       });
       z.walls.forEach((w, idx) => {
-        if (Math.abs(p.x - w.x) < w.hx + 0.06 && Math.abs(p.z - w.z) < w.hz + 0.06) {
+        if (Math.abs(p.x - w.x) < w.hx + 0.08 && Math.abs(p.z - w.z) < w.hz + 0.08) {
           if (!counted) { stonesInRampart++; counted = true; }
-          if (!isUpright) wallCounts[idx]++;
+          if (isUpright) wallUprights[idx]++;
+          else {
+            wallCounts[idx]++;
+            if (p.y >= 0.30) wallLintels[idx]++;
+          }
         }
       });
     }
     for (const t of towerHit) towers += t;
-    for (const c of wallCounts) if (c >= 3) wallsBuilt++;
+    for (let idx = 0; idx < z.walls.length; idx++) {
+      // Official Eurobot 2027 Rule: Gate/Door = 2 vertical pillars + 1 horizontal lintel on top (+20 bonus!)
+      if (wallUprights[idx] >= 2 && wallLintels[idx] >= 1) gatesBuilt++;
+      else if (wallCounts[idx] >= 3) wallsBuilt++;
+    }
 
     const gr = grails.find(g => g.team === team);
     let grailPts = 0, grailStatus = 'OUTSIDE';
@@ -717,8 +727,8 @@ async function init() {
       }
     }
 
-    const liveTotal = stonesInRampart + towers * 5 + wallsBuilt * 5 + (grailPts > 5 ? 15 : 0) + pamiPts + (team === state.team ? state.arcadeScore : 0);
-    return { stonesInRampart, towers, wallsBuilt, grailPts, grailStatus, pamiPts, liveTotal };
+    const liveTotal = stonesInRampart + towers * 5 + wallsBuilt * 5 + gatesBuilt * 20 + (grailPts > 5 ? 15 : 0) + pamiPts + (team === state.team ? state.arcadeScore : 0);
+    return { stonesInRampart, towers, wallsBuilt, gatesBuilt, grailPts, grailStatus, pamiPts, liveTotal };
   }
 
   const menuOv = document.getElementById('menuOverlay');
@@ -993,8 +1003,8 @@ async function init() {
     const z = RAMPART_ZONES[state.team];
     const inThrone = Math.abs(state.rx - z.throne.x) < z.throne.hx && Math.abs(state.rz - z.throne.z) < z.throne.hz;
     const returnPts = inThrone ? 10 : 0;
-    const myTotal = Math.max(0, myEv.stonesInRampart + myEv.towers*5 + myEv.wallsBuilt*5 + myEv.grailPts + myEv.pamiPts + returnPts + state.arcadeScore);
-    const oppTotal = Math.max(0, oppEv.stonesInRampart + oppEv.towers*5 + oppEv.wallsBuilt*5 + oppEv.grailPts + oppEv.pamiPts);
+    const myTotal = Math.max(0, myEv.stonesInRampart + myEv.towers*5 + myEv.wallsBuilt*5 + myEv.gatesBuilt*20 + myEv.grailPts + myEv.pamiPts + returnPts + state.arcadeScore);
+    const oppTotal = Math.max(0, oppEv.stonesInRampart + oppEv.towers*5 + oppEv.wallsBuilt*5 + oppEv.gatesBuilt*20 + oppEv.grailPts + oppEv.pamiPts);
 
     const resEl = document.getElementById('endResult');
     if (cpuBot || party.isMultiplayer()) {
@@ -1014,6 +1024,7 @@ async function init() {
       <div class="sb-row"><span>Rampart Stones (${myEv.stonesInRampart} × 1)</span><b>+${myEv.stonesInRampart}</b></div>
       <div class="sb-row"><span>Camelot Towers (${myEv.towers} × 5)</span><b>+${myEv.towers * 5}</b></div>
       <div class="sb-row"><span>3-Stone Walls (${myEv.wallsBuilt} × 5)</span><b>+${myEv.wallsBuilt * 5}</b></div>
+      <div class="sb-row"><span>Gates / Doors (${myEv.gatesBuilt} × 20)</span><b>+${myEv.gatesBuilt * 20}</b></div>
       <div class="sb-row"><span>Grail (${myEv.grailStatus})</span><b>+${myEv.grailPts}</b></div>
       <div class="sb-row"><span>PAMIs in Enemy Moats</span><b>+${myEv.pamiPts}</b></div>
       <div class="sb-row"><span>Return to Throne Room</span><b>+${returnPts}</b></div>

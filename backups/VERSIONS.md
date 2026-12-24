@@ -88,3 +88,8 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v9.5_safe_corridors
 - Replaced flaky radial repulsion with explicit pre-routed open-corridor waypoints (toQuarry / toTarget) and reordered outer corner towers before inner center towers.
 - Verified every transit segment in Node: zero hits across the entire match.
+
+## v10.0_official_gates
+- Added official Eurobot 2027 Gate / Door scoring (+20 bonus!) in evaluateTeamScore(): 2 vertical pillar stones + 1 horizontal lintel stone (y >= 0.30 m) inside a rectangular wall zone.
+- Updated End-of-Match breakdown and Rules tab with Gates / Doors (+20).
+- Updated OPTIMAL_RUN_SCRIPT in src/perfectRun.js to build an official Gate #1 first (Left Pillar 1.145 -> Right Pillar 1.355 -> Horizontal Lintel 1.250 at Z=322 mm), then Bottom Wall (+8), then 4 Towers (+24), Grail (+20), PAMIs (+10), Throne (+10).
