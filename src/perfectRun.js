@@ -88,7 +88,7 @@ export class PerfectRunController {
     if (label) this.taskLabel = label;
   }
 
-  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, avoidBuilt = true) {
+  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, avoidBuilt = true, tight = false) {
     const cx = Math.max(-0.14, Math.min(1.35, tx));
     const cz = Math.max(-0.85, Math.min(0.85, tz));
     let dx = cx - state.rx;
@@ -116,17 +116,19 @@ export class PerfectRunController {
     const localVx = dx * c - dz * s;
     const localVz = dx * s + dz * c;
 
-    const gain = Math.min(1.0, Math.max(0.18, dist * 4.8)) * speedCap;
+    const gain = Math.min(1.0, Math.max(tight ? 0.09 : 0.16, dist * (tight ? 5.2 : 4.8))) * speedCap;
     const norm = Math.max(1e-4, Math.hypot(localVx, localVz));
-    const fwd = dist > 0.008 ? (localVx / norm) * gain : 0;
-    const str = dist > 0.008 ? (-localVz / norm) * gain : 0;
+    const fwd = dist > 0.004 ? (localVx / norm) * gain : 0;
+    const str = dist > 0.004 ? (-localVz / norm) * gain : 0;
 
     let dyaw = desiredYaw - state.yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-    const rot = Math.max(-1, Math.min(1, dyaw * 3.4));
+    const rot = Math.max(-1, Math.min(1, dyaw * 3.6));
 
-    return { fwd, str, rot, arrived: dist < 0.022 && Math.abs(dyaw) < 0.08 };
+    const posTol = tight ? 0.010 : 0.022;
+    const yawTol = tight ? 0.035 : 0.08;
+    return { fwd, str, rot, arrived: dist < posTol && Math.abs(dyaw) < yawTol };
   }
 
   _pickScriptedStone(stones, step) {
@@ -246,9 +248,9 @@ export class PerfectRunController {
     } else if (this.phase === 'align') {
       wantVac = false; flipTarget = 0;
       const sp = this.targetItem.item.body.translation();
-      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.78, true);
+      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.65, true, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
-      if (d.arrived) this._setPhase('lowerGrab', `${this.targetBuild.label} — Sealing`);
+      if (d.arrived) this._setPhase('lowerGrab', `${this.targetBuild.label} — Precision seal`);
     } else if (this.phase === 'lowerGrab') {
       const sp = this.targetItem.item.body.translation();
       const halfH = this.targetItem.kind === 'grail' ? 0.050 : 0.055;
@@ -276,22 +278,23 @@ export class PerfectRunController {
     } else if (this.phase === 'carry') {
       wantVac = true; liftTarget = 315;
       const pf = this.targetBuild.placeFrom;
-      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.72, false);
+      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.58, false, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) {
         this._setPhase(this.targetBuild.kind === 'tower' ? 'flip' : 'lowerPlace',
-          this.targetBuild.kind === 'tower' ? `${this.targetBuild.label} — Flip 90°` : `${this.targetBuild.label} — Lowering`);
+          this.targetBuild.kind === 'tower' ? `${this.targetBuild.label} — Flip 90°` : `${this.targetBuild.label} — Lowering flush`);
       }
     } else if (this.phase === 'flip') {
       wantVac = true; fwd = 0; str = 0; rot = 0; liftTarget = 290; flipTarget = 90;
-      if (state.flipDeg >= 88.5 || this.phaseTime > 1.1) this._setPhase('lowerPlace', `${this.targetBuild.label} — Placing upright`);
+      if (state.flipDeg >= 89.0 || this.phaseTime > 1.2) this._setPhase('lowerPlace', `${this.targetBuild.label} — Placing upright`);
     } else if (this.phase === 'lowerPlace') {
       wantVac = true; fwd = 0; str = 0; rot = 0;
+      const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
-      else { flipTarget = 0; liftTarget = Math.min(315, 44 + (this.targetBuild.layer || 0) * 114); }
-      if (Math.abs(state.liftMm - liftTarget) < 16 || this.phaseTime > 1.3) {
+      else { flipTarget = 0; liftTarget = Math.min(315, 22 + (this.targetBuild.layer || 0) * 110); }
+      if ((Math.abs(state.liftMm - liftTarget) < 10 && settled) || this.phaseTime > 1.6) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;
-        this._setPhase('settlePause', `${this.targetBuild.label} — Released!`);
+        this._setPhase('settlePause', `${this.targetBuild.label} — Placed flush!`);
       }
     } else if (this.phase === 'settlePause') {
       wantVac = false; fwd = 0; str = 0; rot = 0;

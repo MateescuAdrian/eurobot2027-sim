@@ -72,3 +72,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 - Upgraded Perfect Run script to maximize real rulebook score up to 80 PTS: 2 full 3-stone Side Walls/Gates (+8 each), ALL 4 upright Towers (+6 each), elevated Blue Golden Grail (+20), 2x PAMIs (+10), and Throne Return (+10).
 - Tightened cycle transitions and only switches to Grail in final 13s if stone tasks remain so zero time is wasted sitting idle.
 - All 11 waypoints verified OOB-free and collision-free (aimDot=1.00).
+
+## v9.2_flush_precision_stacks
+- Tightened align & carry placement precision from 22 mm / 0.08 rad to 10 mm / 0.035 rad (tight=true) so stacked 3-stone walls line up flush without overhanging.
+- Lowered wall release heights to exact 22/132/242 mm (6 mm drop) and required settled speed < 0.025 m/s before releasing.
