@@ -20,16 +20,16 @@ const OPTIMAL_RUN_SCRIPT = [
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
     target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 } },
 
-  // Phase 2: Side Wall / Gate #2 (Bottom-Right, 1.25, +0.60) — 3 stones flat (+8)
+  // Phase 2: Side Wall / Gate #2 at (1.18, +0.34) — COMPLETELY CLEAR of the 10 blue foam balls at z=0.62..0.67!
   { id: 'w2a', kind: 'wall', layer: 0, label: 'Gate #2 (Bot) 1/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
   { id: 'w2b', kind: 'wall', layer: 1, label: 'Gate #2 (Bot) 2/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
   { id: 'w2c', kind: 'wall', layer: 2, label: 'Gate #2 (Bot) 3/3 (+8)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
 
   // Phase 3: ALL 4 Upright Towers (+6 each = +24)
   { id: 't1', kind: 'tower', label: 'Tower #1 (Upper Center · +6)',
@@ -288,11 +288,15 @@ export class PerfectRunController {
       wantVac = true; fwd = 0; str = 0; rot = 0; liftTarget = 290; flipTarget = 90;
       if (state.flipDeg >= 89.0 || this.phaseTime > 1.2) this._setPhase('lowerPlace', `${this.targetBuild.label} — Placing upright`);
     } else if (this.phase === 'lowerPlace') {
-      wantVac = true; fwd = 0; str = 0; rot = 0;
+      wantVac = true;
+      // Keep actively correcting X/Z/yaw while lowering so stacks align DEAD-CENTER with zero overhang!
+      const pf = this.targetBuild.placeFrom;
+      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.35, false, true);
+      fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
       else { flipTarget = 0; liftTarget = Math.min(315, 22 + (this.targetBuild.layer || 0) * 110); }
-      if ((Math.abs(state.liftMm - liftTarget) < 10 && settled) || this.phaseTime > 1.6) {
+      if ((Math.abs(state.liftMm - liftTarget) < 10 && d.arrived && settled) || this.phaseTime > 3.2) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;
         this._setPhase('settlePause', `${this.targetBuild.label} — Placed flush!`);
       }
