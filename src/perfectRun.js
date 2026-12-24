@@ -4,22 +4,24 @@
 // STRICT NO-CHEAT GUARANTEE: Zero setTranslation/setRotation/snap-grab/snap-place.
 
 const OPTIMAL_RUN_SCRIPT = [
-  // Phase 1: Wall #1 (Top, 1.25, -0.60) — 3 flat stones (+8, fits real 322mm µDelta lift!)
-  { id: 'w1a', kind: 'wall', layer: 0, label: 'Wall #1 (Top) 1/3',
+  // Phase 1: OFFICIAL EUROBOT 2027 GATE / DOOR (+23 pts!) on the REAL 322mm µDelta rail!
+  // Uses the user's 180° inverted-plaque trick: plaque flips UNDER the stone (cups facing UP),
+  // buying +166mm of vertical reach so stone bottom sits at 334mm clear over 320mm pillars at lift=230mm!
+  { id: 'gp1', kind: 'tower', label: 'Gate #1 · Left Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.15, -0.15], [0.75, -0.15]],
-    toTarget: [[0.75, -0.12], [1.25, -0.12]] },
-  { id: 'w1b', kind: 'wall', layer: 1, label: 'Wall #1 (Top) 2/3',
+    target: { x: 1.145, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.145, -0.15], [0.75, -0.15]],
+    toTarget: [[0.75, -0.12], [1.145, -0.12]] },
+  { id: 'gp2', kind: 'tower', label: 'Gate #1 · Right Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.25, -0.10], [0.75, -0.10]],
-    toTarget: [[0.75, -0.12], [1.25, -0.12]] },
-  { id: 'w1c', kind: 'wall', layer: 2, label: 'Wall #1 (Top) 3/3 (+8)',
+    target: { x: 1.350, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.145, -0.10], [0.75, -0.10]],
+    toTarget: [[0.75, -0.10], [1.350, -0.10]] },
+  { id: 'gl1', kind: 'lintel', label: 'Gate #1 · Lintel 180° (+20!)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.25, -0.10], [0.75, -0.10]],
-    toTarget: [[0.75, -0.12], [1.25, -0.12]] },
+    target: { x: 1.250, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.350, -0.10], [0.75, -0.10]],
+    toTarget: [[0.75, -0.08], [1.250, -0.08]] },
 
   // Phase 2: Bottom Wall (1.25, +0.60) — 3 flat stones (+8)
   { id: 'w2a', kind: 'wall', layer: 0, label: 'Wall #2 (Bot) 1/3',
@@ -281,14 +283,27 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'liftClear') {
       wantVac = true;
-      liftTarget = 322;
-      if (state.liftMm >= 302 || this.phaseTime > 1.5) {
+      liftTarget = this.targetBuild.kind === 'lintel' ? 255 : 322;
+      if (state.liftMm >= (liftTarget - 14) || this.phaseTime > 1.5) {
+        if (this.targetBuild.kind === 'lintel') {
+          this._setPhase('flip180', `${this.targetBuild.label} — Flipping plaque 180° under block!`);
+        } else {
+          this.route = this.targetBuild.toTarget || []; this.routeIdx = 0;
+          this._setPhase('routeToTarget', `${this.targetBuild.label} — Safe corridor transit`);
+        }
+      }
+    } else if (this.phase === 'flip180') {
+      wantVac = true; fwd = 0; str = 0; rot = 0;
+      liftTarget = 255; flipTarget = 180;
+      if (state.flipDeg >= 178.0 || this.phaseTime > 2.2) {
         this.route = this.targetBuild.toTarget || []; this.routeIdx = 0;
-        this._setPhase('routeToTarget', `${this.targetBuild.label} — Safe corridor transit`);
+        this._setPhase('routeToTarget', `${this.targetBuild.label} — Inverted transit (plaque under block)`);
       }
     } else if (this.phase === 'routeToTarget') {
       wantVac = true;
-      liftTarget = 322;
+      flipTarget = this.targetBuild.kind === 'lintel' ? 180 : 0;
+      // At 180° flip, lift=230mm puts stone bottom at 334mm (+14mm above 320mm pillars!)
+      liftTarget = this.targetBuild.kind === 'lintel' ? 230 : 322;
       if (this.routeIdx >= this.route.length) {
         this._setPhase('carry', `${this.targetBuild.label} — Final slide-in`);
       } else {
@@ -300,7 +315,8 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'carry') {
       wantVac = true;
-      liftTarget = 322;
+      flipTarget = this.targetBuild.kind === 'lintel' ? 180 : 0;
+      liftTarget = this.targetBuild.kind === 'lintel' ? 230 : 322;
       const pf = this.targetBuild.placeFrom;
       const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.55, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
@@ -318,6 +334,7 @@ export class PerfectRunController {
       fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
+      else if (this.targetBuild.kind === 'lintel') { flipTarget = 180; liftTarget = 216; } // 216mm inverted = stone bottom EXACTLY 320mm flush on both pillars!
       else { flipTarget = 0; liftTarget = Math.min(322, 22 + (this.targetBuild.layer || 0) * 110); }
       if ((Math.abs(state.liftMm - liftTarget) < 10 && d.arrived && settled) || this.phaseTime > 3.2) {
         wantVac = false; this.targetBuild.done = true; this.completedTasks.push(this.targetBuild.label); this.buildIdx++;
@@ -325,12 +342,15 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'settlePause') {
       wantVac = false; fwd = 0; str = 0; rot = 0;
-      flipTarget = this.targetBuild.kind === 'tower' ? 90 : 0; liftTarget = state.liftMm;
+      flipTarget = this.targetBuild.kind === 'tower' ? 90 : (this.targetBuild.kind === 'lintel' ? 180 : 0);
+      liftTarget = state.liftMm;
       if (this.phaseTime > 0.25) this._setPhase('retreatBack', 'Backing straight clear');
     } else if (this.phase === 'retreatBack') {
-      wantVac = false; flipTarget = this.targetBuild.kind === 'tower' ? 90 : 0;
-      liftTarget = Math.min(310, state.liftMm + 22); fwd = -0.45;
-      if (this.phaseTime > 0.80) this._setPhase('retreatUnflip', 'Resetting plaque');
+      wantVac = false;
+      flipTarget = this.targetBuild.kind === 'tower' ? 90 : (this.targetBuild.kind === 'lintel' ? 180 : 0);
+      liftTarget = this.targetBuild.kind === 'lintel' ? Math.max(0, state.liftMm - 18) : Math.min(310, state.liftMm + 22);
+      fwd = -0.45;
+      if (this.phaseTime > 0.85) this._setPhase('retreatUnflip', 'Resetting plaque');
     } else if (this.phase === 'retreatUnflip') {
       wantVac = false; fwd = -0.20; flipTarget = 0; liftTarget = 274;
       if (state.flipDeg < 6 || this.phaseTime > 0.90) this._setPhase('select', 'Next task');

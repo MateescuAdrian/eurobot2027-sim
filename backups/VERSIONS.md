@@ -105,3 +105,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v10.3_real_rail_restored
 - Reverted µDelta lift back to exact real hardware dimensions: 390 mm chrome rods, 348 mm belt, LIFT_RAIL_MAX_MM=322 mm (no rail cheating).
 - Restored physically-achievable 80-pt optimal script (2 flat 3-stone walls + 4 upright towers + elevated Golden Grail + 2x PAMIs + Throne Return) while keeping official Eurobot 2027 Gate/Door (+20) scoring detector for manual play or future hardware upgrade.
+
+## v11.0_flip180_gate
+- Implemented user s 180-degree inverted-plaque trick on the REAL 390 mm / 322 mm µDelta rail (zero hardware modification!):
+  - Gate #1 lintel (gl1) grabs flat at 0°, lifts to 255 mm, flips plaque 180° UNDER the block (cups facing UP), transits at 230 mm (stone bottom = 334 mm, +14 mm clear above both 320 mm pillars!), lands flush at 216 mm (stone bottom = 320 mm!), drops cleanly by lowering the plaque 18 mm, backs out, and unflips.
