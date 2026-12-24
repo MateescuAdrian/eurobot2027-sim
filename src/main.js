@@ -54,6 +54,18 @@ const RAMPART_ZONES = {
 const HI_KEY = 'eurobot2027_v5_hi_score';
 const sfx = new SoundEngine();
 
+// Physical µDelta 1st Gen & Eurobot Junior 2027 Height Limits
+const LIFT_BASE_Y = 0.076;            // Carriage center Y at Z=0 mm (resting on bottom bracket)
+const LIFT_RAIL_MAX_MM = 322;       // Max physical stroke before top cap (0.398 m center / 0.425 m stop)
+const EUROBOT_START_MAX_MM = 350;   // Eurobot Junior max starting robot height limit
+const PLAQUE_HALF_SPAN_M = 0.077;   // 154 mm plaque half-span (sweeps downward when flipped 90°)
+
+function computePlaqueDropM(plateTMm, cupHMm, flipDeg) {
+  const rad = flipDeg * Math.PI / 180;
+  const cupReach = (plateTMm / 2 + cupHMm) / 1000;
+  return Math.abs(Math.cos(rad)) * cupReach + Math.abs(Math.sin(rad)) * PLAQUE_HALF_SPAN_M;
+}
+
 const state = {
   phase: 'menu',       // 'menu' | 'countdown' | 'playing' | 'paused' | 'ended'
   activeMenuTab: 'play',
@@ -475,6 +487,20 @@ async function init() {
   );
   reticle.rotation.x = -Math.PI / 2; scene.add(reticle);
 
+  // Subtle 350 mm Eurobot Junior starting-height reference frame (shown in Analyze tab)
+  const heightLimitLine = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-0.18, EUROBOT_START_MAX_MM / 1000, -0.15),
+      new THREE.Vector3( 0.24, EUROBOT_START_MAX_MM / 1000, -0.15),
+      new THREE.Vector3( 0.24, EUROBOT_START_MAX_MM / 1000,  0.15),
+      new THREE.Vector3(-0.18, EUROBOT_START_MAX_MM / 1000,  0.15)
+    ]),
+    new THREE.LineDashedMaterial({ color: 0xe5b31a, dashSize: 0.02, gapSize: 0.015, transparent: true, opacity: 0.85 })
+  );
+  heightLimitLine.computeLineDistances();
+  heightLimitLine.visible = false;
+  myRobot.root.add(heightLimitLine);
+
   const chassisBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
   world.createCollider(RAPIER.ColliderDesc.cuboid(0.116, 0.042, 0.098).setTranslation(-0.005, 0.046, 0).setFriction(0.25).setRestitution(0.0), chassisBody);
   world.createCollider(RAPIER.ColliderDesc.cuboid(0.020, 0.190, 0.032).setTranslation(0.095, 0.23, 0).setFriction(0.25).setRestitution(0.0), chassisBody);
@@ -717,7 +743,9 @@ async function init() {
     const comCm = (180 * 0.6 + state.massG * 5.8) / (180 + state.massG);
     const peakKgCm = (stackG / 1000) * comCm;
     const srvSF = srv.stall / Math.max(0.01, peakKgCm);
-    const clearanceMm = 72 - (state.plateTMm / 2 + state.cupHMm) - 43;
+    const clearanceMm = (LIFT_BASE_Y + state.liftMm / 1000 - computePlaqueDropM(state.plateTMm, state.cupHMm, state.flipDeg)) * 1000;
+    const carriageTopMm = (LIFT_BASE_Y + state.liftMm / 1000 + 0.022) * 1000;
+    const startLimitOk = carriageTopMm <= EUROBOT_START_MAX_MM + 0.5;
 
     const specs = {
       servo: {
@@ -761,11 +789,13 @@ async function init() {
         rows: [
           ['Actuator', 'NEMA 17 stepper (3.5 kg·cm holding, CE)'],
           ['Transmission', '20T GT2 pulley + closed-loop GT2 belt'],
-          ['Linear Guides', '2× Ø8 mm hardened chrome rods (370 mm)'],
-          ['Usable Stroke', `0 – 280 mm (Live Z: ${Math.round(state.liftMm)} mm)`],
+          ['Linear Guides', '2× Ø8 mm chrome rods (390 mm)'],
+          ['Physical Rail Travel', `0 – ${LIFT_RAIL_MAX_MM} mm (Live Z: ${Math.round(state.liftMm)} mm)`],
+          ['Carriage Top Height', `${Math.round(carriageTopMm)} mm (${startLimitOk ? '≤ 350 mm OK' : 'EXCEEDS 350 mm'})`],
+          ['Plaque Floor Clearance', `${clearanceMm >= 0 ? '+' : ''}${clearanceMm.toFixed(1)} mm @ ${Math.round(state.flipDeg)}°`],
           ['Custom CAD Adapter', 'uDelta_eM4_M5_Holder.stl (14.0 / 17.15 mm)']
         ],
-        note: 'Your real bronze 3D-printed µDelta carriage carries the custom zip-tie-cleared M4/M5 holder that supports the cantilevered Ø8 mm coaxial shaft.'
+        note: 'Hard stops at bottom (54 mm) & top (425 mm) brackets prevent carriage crash. Flipping the plaque near Z=0 auto-raises Z so the 154 mm plaque never clips the table.'
       },
       drive: {
         title: '05 · 4× Mecanum Holonomic Drivetrain',
@@ -1017,6 +1047,18 @@ async function init() {
     bPami.textContent = state.pamisLaunched ? 'DEPLOYED!' : 'STABLE (85s)';
     bPami.className = state.pamisLaunched ? 'badge ok' : 'badge warn';
 
+    const bHeight = document.getElementById('bHeight');
+    if (bHeight) {
+      const carTopMm = Math.round((LIFT_BASE_Y + state.liftMm / 1000 + 0.022) * 1000);
+      if (state.liftMm >= LIFT_RAIL_MAX_MM - 0.5) {
+        bHeight.textContent = `RAIL MAX (${carTopMm}mm)`; bHeight.className = 'badge err';
+      } else if (carTopMm > EUROBOT_START_MAX_MM) {
+        bHeight.textContent = `>350mm (${carTopMm}mm)`; bHeight.className = 'badge warn';
+      } else {
+        bHeight.textContent = `OK (${carTopMm}mm)`; bHeight.className = 'badge ok';
+      }
+    }
+
     const tEl = document.getElementById('hudTimer');
     if (state.mode === 'free') { tEl.textContent = 'FREE'; tEl.className = 'gb-val timer'; }
     else {
@@ -1062,10 +1104,16 @@ async function init() {
     motes.rotation.y = now * 0.00004;
 
     if (state.phase === 'menu') {
-      // Keep robot kinematics & exploded view live on the Home / Analyze screen!
+      // Keep robot kinematics, height limits & exploded view live on the Home / Analyze screen!
+      const dropM = computePlaqueDropM(state.plateTMm, state.cupHMm, state.flipDeg);
+      const minAnaLift = Math.max(0, (0.004 + dropM - LIFT_BASE_Y) * 1000);
+      if (state.liftMm < minAnaLift) { state.liftMm = minAnaLift; syncUI(); renderAnalyzerDatasheet(); }
+      if (state.liftMm > LIFT_RAIL_MAX_MM) { state.liftMm = LIFT_RAIL_MAX_MM; syncUI(); renderAnalyzerDatasheet(); }
+      heightLimitLine.visible = (state.activeMenuTab === 'analyze');
+
       myRobot.root.position.set(1.20, 0, 0);
       myRobot.root.rotation.y = Math.PI;
-      myRobot.carriageGroup.position.y = 0.072 + state.liftMm / 1000;
+      myRobot.carriageGroup.position.y = LIFT_BASE_Y + state.liftMm / 1000;
       myRobot.plaqueGroup.rotation.x = state.flipDeg * Math.PI / 180;
       if (Math.abs(state.liftMm - prevLift) > 1.5) { prevLift = state.liftMm; myRobot.updateMainHose(); }
       const ex = state.explode;
@@ -1142,8 +1190,8 @@ async function init() {
       state.vx    += (fwd * 0.54 * speedMult - state.vx) * acc;
       state.vz    += (-str * 0.54 * speedMult - state.vz) * acc;
       state.omega += (rot * 2.25 - state.omega) * acc;
-      if (k['r']) { state.liftMm  = Math.min(280, state.liftMm + 155 * dt); sfx.stepClick(); }
-      if (k['f']) { state.liftMm  = Math.max(0,   state.liftMm - 155 * dt); sfx.stepClick(); }
+      if (k['r']) { state.liftMm  = Math.min(LIFT_RAIL_MAX_MM, state.liftMm + 155 * dt); sfx.stepClick(); }
+      if (k['f']) { state.liftMm  = Math.max(0,                state.liftMm - 155 * dt); sfx.stepClick(); }
       if (k['t']) { state.flipDeg = Math.min(180, state.flipDeg + 140 * dt); sfx.servoZip(); }
       if (k['g']) { state.flipDeg = Math.max(0,   state.flipDeg - 140 * dt); sfx.servoZip(); }
       syncUI();
@@ -1162,11 +1210,12 @@ async function init() {
     state.wheelAng[3] += ((state.vx + state.vz + state.omega*L)/rW) * dt;
     for (let i = 0; i < 4; i++) myRobot.wheelGroups[i].rotation.z = -state.wheelAng[i];
 
-    // Plaque Top-of-Stone & Top-of-Grail Lift Stop
+    // Realistic Plaque-Flip, Carried-Object & µDelta Rail Height Limits
     const plaqueWorldX = state.rx + 0.205 * c, plaqueWorldZ = state.rz - 0.205 * s;
-    let floorStopY = 0.006;
+    const dropM = computePlaqueDropM(state.plateTMm, state.cupHMm, state.flipDeg);
+    let floorStopY = 0.004;
     if (!state.carried) {
-      const currentTipY = 0.072 + state.liftMm/1000 - (state.plateTMm/2 + state.cupHMm)/1000;
+      const currentTipY = LIFT_BASE_Y + state.liftMm / 1000 - dropM;
       for (const st of stones) {
         const p = st.body.translation();
         if (Math.hypot(plaqueWorldX - p.x, plaqueWorldZ - p.z) < 0.165 && currentTipY >= p.y + 0.015)
@@ -1178,12 +1227,14 @@ async function init() {
           floorStopY = Math.max(floorStopY, p.y + 0.054);
       }
     }
-    const minLiftMm = Math.max(0, (floorStopY + (state.plateTMm/2 + state.cupHMm)/1000 - 0.072) * 1000);
+    const minLiftMm = Math.max(0, (floorStopY + dropM - LIFT_BASE_Y) * 1000);
     if (state.liftMm < minLiftMm) { state.liftMm = minLiftMm; syncUI(); }
+    if (state.liftMm > LIFT_RAIL_MAX_MM) { state.liftMm = LIFT_RAIL_MAX_MM; syncUI(); }
 
+    heightLimitLine.visible = false;
     myRobot.root.position.set(state.rx, 0, state.rz);
     myRobot.root.rotation.y = state.yaw;
-    myRobot.carriageGroup.position.y = 0.072 + state.liftMm / 1000;
+    myRobot.carriageGroup.position.y = LIFT_BASE_Y + state.liftMm / 1000;
     myRobot.plaqueGroup.rotation.x = state.flipDeg * Math.PI / 180;
     if (Math.abs(state.liftMm - prevLift) > 1.5) { prevLift = state.liftMm; myRobot.updateMainHose(); }
 
@@ -1596,7 +1647,7 @@ async function init() {
     const st = stones.find(s => Math.abs(s.body.translation().x) < 0.05 && s.body.translation().z < -0.4 && s.body.translation().y > 0.22) || stones[0];
     const p = st.body.translation();
     state.rx = p.x + 0.205*dir; state.rz = p.z; state.yaw = state.team === 'blue' ? Math.PI : 0; state.flipDeg = 0;
-    state.liftMm = Math.min(280, Math.max(0, (p.y + 0.055 + (state.cupHMm + state.plateTMm/2)/1000 - 0.072)*1000));
+    state.liftMm = Math.min(LIFT_RAIL_MAX_MM, Math.max(0, (p.y + 0.055 + (state.cupHMm + state.plateTMm/2)/1000 - LIFT_BASE_Y)*1000));
     syncUI();
   };
 

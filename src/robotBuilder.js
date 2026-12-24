@@ -322,6 +322,12 @@ export function createRealisticRobot(scene, opts = {}) {
   add(root, new THREE.CylinderGeometry(0.004, 0.004, 0.390, 20), chromeMat, towerX, 0.240, -0.024);
   add(root, new THREE.BoxGeometry(0.024, 0.014, 0.068), bronzePLA, towerX, 0.432, 0);
   add(root, new THREE.BoxGeometry(0.028, 0.010, 0.068), bronzePLA, towerX, 0.049, 0);
+  // Physical top & bottom mechanical limit-switch collars on guide rods
+  const limMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, metalness: 0.25 });
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.056,  0.024);
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.056, -0.024);
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.422,  0.024);
+  add(root, new THREE.CylinderGeometry(0.0058, 0.0058, 0.004, 14), limMat, towerX, 0.422, -0.024);
 
   const carriageGroup = new THREE.Group();
   carriageGroup.position.set(towerX, 0.212, 0);

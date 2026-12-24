@@ -30,3 +30,8 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 
 ## v7.1_exact_hardware_specs
 - Locked in user's exact real hardware specs as default everywhere (Analyze tab + Tuning drawer + 3D model): Miuzei Digital Servo 15kg 180° (0.13s/60°, 4.8-7.4V, PWM 0.5-2.5ms, copper-to-metal gears, 320mm cable, 25T), JXD VASB30 1.5-fold bellows silicone suction cups (modeled with real bellow profile), 370 micro diaphragm vacuum pump (3.7/6/12V), ESP32-S3, DRV8833 motor drivers, and 2x 18650 Li-Ion pack.
+
+## v7.2_realistic_height_limits
+- Added realistic physical & Eurobot Junior 2027 height limits: LIFT_BASE_Y=76 mm, LIFT_RAIL_MAX_MM=322 mm (top/bottom mechanical hard-stop collars visible in red on the chrome rods), EUROBOT_START_MAX_MM=350 mm dashed reference frame in the Analyze tab.
+- Added flip-angle-aware plaque floor clearance () so flipping the 154 mm plaque to 90° auto-raises Z and never clips the table in either gameplay or the Analyze tab.
+- Added live Height Limit badge in the telemetry HUD & carriage top / floor clearance rows in the Analyze tab.
