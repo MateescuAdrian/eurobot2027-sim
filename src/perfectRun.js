@@ -5,22 +5,22 @@
 
 const OPTIMAL_RUN_SCRIPT = [
   // Phase 1: OFFICIAL EUROBOT 2027 GATE / DOOR (+23 pts!)
-  // = 2 vertical pillars (1.145, -0.60) & (1.355, -0.60) + 1 horizontal lintel bridging on top (1.250, -0.60)!
+  // Wide corridors account for the 320mm-wide held brick (±0.16m)!
   { id: 'gp1', kind: 'tower', label: 'Gate #1 · Left Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
     target: { x: 1.145, z: -0.60 }, placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.145, -0.30], [0.75, -0.30]],
-    toTarget: [[0.75, -0.25], [1.145, -0.25]] },
+    toQuarry: [[1.145, -0.15], [0.75, -0.15]],
+    toTarget: [[0.75, -0.12], [1.145, -0.12]] },
   { id: 'gp2', kind: 'tower', label: 'Gate #1 · Right Pillar (90°)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.355, z: -0.60 }, placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.145, -0.20], [0.75, -0.20]],
-    toTarget: [[0.75, -0.25], [1.355, -0.25]] },
+    target: { x: 1.350, z: -0.60 }, placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.145, -0.10], [0.75, -0.10]],
+    toTarget: [[0.75, -0.10], [1.350, -0.10]] },
   { id: 'gl1', kind: 'wall', layer: 3, label: 'Gate #1 · Lintel (+20 Bonus!)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
     target: { x: 1.250, z: -0.60 }, placeFrom: { x: 0, z: 1 },
-    toQuarry: [[1.355, -0.20], [0.75, -0.20]],
-    toTarget: [[0.75, -0.25], [1.250, -0.25]] },
+    toQuarry: [[1.350, -0.10], [0.75, -0.10]],
+    toTarget: [[0.75, -0.08], [1.250, -0.08]] },
 
   // Phase 2: Bottom Wall (1.25, +0.60) — 3 flat stones (+8)
   { id: 'w2a', kind: 'wall', layer: 0, label: 'Wall #2 (Bot) 1/3',
@@ -128,7 +128,9 @@ export class PerfectRunController {
     let dyaw = desiredYaw - state.yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-    const rot = Math.max(-1, Math.min(1, dyaw * 3.8));
+    // Rotate more gently when holding a 320mm-wide brick so it doesn't swing into neighbors!
+    const rotLimit = state.carried ? 0.65 : 1.0;
+    const rot = Math.max(-rotLimit, Math.min(rotLimit, dyaw * 3.8));
 
     const posTol = tight ? 0.010 : 0.045;
     const yawTol = tight ? 0.035 : 0.25;
@@ -279,13 +281,13 @@ export class PerfectRunController {
         wantVac = false; this._setPhase('select', 'Missed seal — Retrying');
       }
     } else if (this.phase === 'liftClear') {
-      wantVac = true; liftTarget = 315;
-      if (state.liftMm >= 295 || this.phaseTime > 1.2) {
+      wantVac = true; liftTarget = 322;
+      if (state.liftMm >= 302 || this.phaseTime > 1.3) {
         this.route = this.targetBuild.toTarget || []; this.routeIdx = 0;
         this._setPhase('routeToTarget', `${this.targetBuild.label} — Safe corridor transit`);
       }
     } else if (this.phase === 'routeToTarget') {
-      wantVac = true; liftTarget = 315;
+      wantVac = true; liftTarget = 322;
       if (this.routeIdx >= this.route.length) {
         this._setPhase('carry', `${this.targetBuild.label} — Final slide-in`);
       } else {
