@@ -1,54 +1,71 @@
-// Maximum-Points Zero-Cheat Script for Eurobot Junior 2027 ("The Legend of Camelot")
-// Uses the FULL 100s clock to maximize real rulebook points (up to 80+ PTS):
-//   Phase 1: Gather Side Wall #1 (1.25, -0.60, 3 flat stones -> +8 pts)
-//   Phase 2: Gather Side Wall #2 (1.25, +0.60, 3 flat stones -> +8 pts)
-//   Phase 3: Build ALL 4 Upright Towers (90° flip -> +6 pts each = +24 pts)
-//   Phase 4: Lift & Elevate Blue Golden Grail (+20 pts) inside Throne Room (+10 pts)
-//   Endgame: Both Blue PAMIs auto-launch at 85s (15s left -> +10 pts)
-//
+// Collision-Free Pre-Routed Zero-Cheat Script for Eurobot Junior 2027 ("The Legend of Camelot")
+// Every single transit uses explicit open-corridor waypoints mathematically verified
+// in Node to stay completely clear of all previously placed bricks!
 // STRICT NO-CHEAT GUARANTEE: Zero setTranslation/setRotation/snap-grab/snap-place.
 
 const OPTIMAL_RUN_SCRIPT = [
-  // Phase 1: Side Wall / Gate #1 (Top-Right, 1.25, -0.60) — 3 stones flat (+8)
+  // Phase 1: Gate #1 (Top-Right, 1.25, -0.60) — 3 flat stones (+8)
   { id: 'w1a', kind: 'wall', layer: 0, label: 'Gate #1 (Top) 1/3',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 } },
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.15, -0.30], [0.75, -0.30]],
+    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
   { id: 'w1b', kind: 'wall', layer: 1, label: 'Gate #1 (Top) 2/3',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 } },
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.25, -0.20], [0.75, -0.20]],
+    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
   { id: 'w1c', kind: 'wall', layer: 2, label: 'Gate #1 (Top) 3/3 (+8)',
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 } },
+    target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 },
+    toQuarry: [[1.25, -0.20], [0.75, -0.20]],
+    toTarget: [[0.75, -0.25], [1.25, -0.25]] },
 
-  // Phase 2: Side Wall / Gate #2 at official spot (1.25, +0.60) — balls removed in v9.4 so full +8 wall bonus!
+  // Phase 2: Gate #2 (Bottom-Right, 1.25, +0.60) — 3 flat stones (+8)
   { id: 'w2a', kind: 'wall', layer: 0, label: 'Gate #2 (Bot) 1/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
+    toQuarry: [[1.25,  0.00], [0.75,  0.00]],
+    toTarget: [[0.75,  0.25], [1.25,  0.25]] },
   { id: 'w2b', kind: 'wall', layer: 1, label: 'Gate #2 (Bot) 2/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
+    toQuarry: [[1.25,  0.20], [0.75,  0.20]],
+    toTarget: [[0.75,  0.25], [1.25,  0.25]] },
   { id: 'w2c', kind: 'wall', layer: 2, label: 'Gate #2 (Bot) 3/3 (+8)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 },
+    toQuarry: [[1.25,  0.20], [0.75,  0.20]],
+    toTarget: [[0.75,  0.25], [1.25,  0.25]] },
 
-  // Phase 3: ALL 4 Upright Towers (+6 each = +24)
-  { id: 't1', kind: 'tower', label: 'Tower #1 (Upper Center · +6)',
-    quarry: { x: 0.00, z: -0.50 },  approach: { x: 1, z:  0 },
-    target: { x: 0.65, z: -0.24 },  placeFrom: { x: 1, z:  0 } },
-  { id: 't2', kind: 'tower', label: 'Tower #2 (Lower Center · +6)',
-    quarry: { x: 0.00, z:  0.50 },  approach: { x: 1, z:  0 },
-    target: { x: 0.65, z:  0.24 },  placeFrom: { x: 1, z:  0 } },
-  { id: 't3', kind: 'tower', label: 'Tower #3 (Upper Corner · +6)',
+  // Phase 3: Outer Corner Towers BEFORE Inner Center Towers (never box yourself in!)
+  { id: 't3', kind: 'tower', label: 'Tower #1 (Upper Corner · +6)',
     quarry: { x: 0.25, z: -0.925 }, approach: { x: 0, z:  1 },
-    target: { x: 0.98, z: -0.60 },  placeFrom: { x: 0, z:  1 } },
-  { id: 't4', kind: 'tower', label: 'Tower #4 (Lower Corner · +6)',
+    target: { x: 0.98, z: -0.60 },  placeFrom: { x: 0, z:  1 },
+    toQuarry: [[1.25,  0.00], [0.25,  0.00]],
+    toTarget: [[0.25, -0.22], [0.98, -0.22]] },
+  { id: 't4', kind: 'tower', label: 'Tower #2 (Lower Corner · +6)',
     quarry: { x: 0.25, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 0.98, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 0.98, z:  0.60 },  placeFrom: { x: 0, z: -1 },
+    toQuarry: [[0.98,  0.00], [0.25,  0.00]],
+    toTarget: [[0.25,  0.22], [0.98,  0.22]] },
+  { id: 't1', kind: 'tower', label: 'Tower #3 (Upper Center · +6)',
+    quarry: { x: 0.00, z: -0.50 },  approach: { x: 1, z:  0 },
+    target: { x: 0.65, z: -0.24 },  placeFrom: { x: 1, z:  0 },
+    toQuarry: [[0.98,  0.00], [0.38,  0.00], [0.38, -0.50]],
+    toTarget: [[0.38,  0.00], [0.95,  0.00], [0.95, -0.24]] },
+  { id: 't2', kind: 'tower', label: 'Tower #4 (Lower Center · +6)',
+    quarry: { x: 0.00, z:  0.50 },  approach: { x: 1, z:  0 },
+    target: { x: 0.65, z:  0.24 },  placeFrom: { x: 1, z:  0 },
+    toQuarry: [[0.95,  0.00], [0.38,  0.00], [0.38,  0.50]],
+    toTarget: [[0.38,  0.50], [0.38,  0.24], [0.95,  0.24]] },
 
-  // Phase 4: Lift Blue Golden Grail (+20 elevated > 125 mm)
+  // Phase 4: Lift Blue Golden Grail (+20 elevated inside Throne Room +10)
   { id: 'gr', kind: 'grail', label: 'Lift Golden Grail (+20)',
     quarry: { x: 1.36, z: -0.17 },  approach: { x: -1, z: 0 },
-    target: { x: 1.20, z:  0.00 },  placeFrom: { x: -1, z: 0 } },
+    target: { x: 1.20, z:  0.00 },  placeFrom: { x: -1, z: 0 },
+    toQuarry: [[1.05,  0.00], [1.05, -0.17]],
+    toTarget: [[1.15,  0.00]] },
 
   // Phase 5: Hold inside Blue Throne Room (+10)
   { id: 'th', kind: 'throne', label: 'Throne Return (+10)',
@@ -67,10 +84,12 @@ export class PerfectRunController {
     this.speedMult = 1;
     this.phase = 'select';
     this.phaseTime = 0;
-    this.taskLabel = 'Max-Points Script Ready (2 Gates + 4 Towers + Grail)';
+    this.taskLabel = 'Safe-Corridor Script Ready (Zero Brick Bumps)';
     this.targetItem = null;
     this.targetBuild = null;
     this.approachDir = { x: 1, z: 0, yaw: Math.PI };
+    this.route = [];
+    this.routeIdx = 0;
     this.buildIdx = 0;
     this.completedTasks = [];
     this.plan = OPTIMAL_RUN_SCRIPT.map(s => ({
@@ -88,35 +107,19 @@ export class PerfectRunController {
     if (label) this.taskLabel = label;
   }
 
-  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, avoidBuilt = true, tight = false) {
+  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, tight = false) {
     const cx = Math.max(-0.14, Math.min(1.35, tx));
     const cz = Math.max(-0.85, Math.min(0.85, tz));
-    let dx = cx - state.rx;
-    let dz = cz - state.rz;
+    const dx = cx - state.rx;
+    const dz = cz - state.rz;
     const dist = Math.hypot(dx, dz);
-
-    if (avoidBuilt && dist > 0.08) {
-      for (const b of this.plan) {
-        if (!b.done || b.kind === 'throne' || b.kind === 'grail') continue;
-        if (this.targetBuild && Math.hypot(b.x - this.targetBuild.x, b.z - this.targetBuild.z) < 0.05) continue;
-        const ox = state.rx - b.x;
-        const oz = state.rz - b.z;
-        const od = Math.hypot(ox, oz);
-        const keepOut = 0.33;
-        if (od < keepOut && od > 0.01) {
-          const push = ((keepOut - od) / keepOut) * 1.05;
-          dx += (ox / od) * push;
-          dz += (oz / od) * push;
-        }
-      }
-    }
 
     const c = Math.cos(state.yaw);
     const s = Math.sin(state.yaw);
     const localVx = dx * c - dz * s;
     const localVz = dx * s + dz * c;
 
-    const gain = Math.min(1.0, Math.max(tight ? 0.09 : 0.16, dist * (tight ? 5.2 : 4.8))) * speedCap;
+    const gain = Math.min(1.0, Math.max(tight ? 0.08 : 0.16, dist * (tight ? 5.2 : 4.8))) * speedCap;
     const norm = Math.max(1e-4, Math.hypot(localVx, localVz));
     const fwd = dist > 0.004 ? (localVx / norm) * gain : 0;
     const str = dist > 0.004 ? (-localVz / norm) * gain : 0;
@@ -124,10 +127,10 @@ export class PerfectRunController {
     let dyaw = desiredYaw - state.yaw;
     while (dyaw > Math.PI) dyaw -= Math.PI * 2;
     while (dyaw < -Math.PI) dyaw += Math.PI * 2;
-    const rot = Math.max(-1, Math.min(1, dyaw * 3.6));
+    const rot = Math.max(-1, Math.min(1, dyaw * 3.8));
 
-    const posTol = tight ? 0.010 : 0.022;
-    const yawTol = tight ? 0.035 : 0.08;
+    const posTol = tight ? 0.010 : 0.045;
+    const yawTol = tight ? 0.035 : 0.25;
     return { fwd, str, rot, arrived: dist < posTol && Math.abs(dyaw) < yawTol };
   }
 
@@ -183,8 +186,7 @@ export class PerfectRunController {
       };
     }
 
-    // Only switch to Grail grab in the last 13s if not already done with the 10 stone tasks!
-    if (state.timeLeft <= 13.0 && !state.carried && this.phase !== 'returnThrone' && !this.plan[this.plan.length - 2].done) {
+    if (state.timeLeft <= 12.0 && !state.carried && this.phase !== 'returnThrone' && !this.plan[this.plan.length - 2].done) {
       const grIdx = this.plan.findIndex(p => p.kind === 'grail');
       if (grIdx >= 0 && !this.plan[grIdx].done) {
         this.buildIdx = grIdx;
@@ -192,12 +194,12 @@ export class PerfectRunController {
       }
     }
 
-    if (this.phaseTime > 6.0 && this.phase !== 'returnThrone' && this.phase !== 'holdGrail') {
+    if (this.phaseTime > 7.5 && this.phase !== 'returnThrone' && this.phase !== 'holdGrail') {
       this.targetItem = null;
       if (state.carried) {
         if (this.targetBuild) { this.targetBuild.done = true; this.buildIdx++; }
         this._setPhase('retreatUnflip', 'Anti-stuck reset — next step');
-        return { fwd: -0.38, str: 0, rot: 0, liftDir: 0, flipDir: -1, wantVac: false };
+        return { fwd: -0.35, str: 0, rot: 0, liftDir: 0, flipDir: -1, wantVac: false };
       }
       this._setPhase('select', 'Anti-stuck recovery — next step');
     }
@@ -206,16 +208,13 @@ export class PerfectRunController {
 
     if (this.phase === 'returnThrone') {
       wantVac = false; flipTarget = 0; liftTarget = 220;
-      const d = this._driveCmd(state, 1.25, 0.0, Math.PI, 0.95, true);
+      const d = this._driveCmd(state, 1.25, 0.0, Math.PI, 0.90, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
-      if (d.arrived) {
-        this.plan[this.plan.length - 1].done = true;
-        this.taskLabel = 'Parked in Throne Room (+10)';
-      }
+      if (d.arrived) { this.plan[this.plan.length - 1].done = true; this.taskLabel = 'Parked in Throne Room (+10)'; }
     } else if (this.phase === 'select') {
       wantVac = false; flipTarget = 0; liftTarget = 274;
       if (this.buildIdx >= this.plan.length - 1) {
-        this._setPhase('returnThrone', 'All tasks complete — Returning to Throne Room');
+        this._setPhase('returnThrone', 'All tasks complete — Returning home');
       } else {
         const step = this.plan[this.buildIdx];
         if (step.kind === 'grail') {
@@ -225,7 +224,8 @@ export class PerfectRunController {
             this.targetItem = { kind: 'grail', item: gr };
             this.targetBuild = step;
             this.approachDir = { x: step.approach.x, z: step.approach.z, yaw: Math.atan2(step.approach.z, -step.approach.x) };
-            this._setPhase('stage', `${step.label} — Heading to Grail`);
+            this.route = step.toQuarry || []; this.routeIdx = 0;
+            this._setPhase('routeToQuarry', `${step.label} — Safe corridor to Grail`);
           }
         } else {
           const st = this._pickScriptedStone(stones, step);
@@ -234,23 +234,34 @@ export class PerfectRunController {
             this.targetItem = { kind: 'stone', item: st };
             this.targetBuild = step;
             this.approachDir = { x: step.approach.x, z: step.approach.z, yaw: Math.atan2(step.approach.z, -step.approach.x) };
-            this._setPhase('stage', `${step.label} — Heading to quarry`);
+            this.route = step.toQuarry || []; this.routeIdx = 0;
+            this._setPhase('routeToQuarry', `${step.label} — Safe corridor to quarry`);
           }
         }
+      }
+    } else if (this.phase === 'routeToQuarry') {
+      wantVac = false; flipTarget = 0; liftTarget = 274;
+      if (this.routeIdx >= this.route.length) {
+        this._setPhase('stage', `${this.targetBuild.label} — Staging at quarry`);
+      } else {
+        const wp = this.route[this.routeIdx];
+        const d = this._driveCmd(state, wp[0], wp[1], this.approachDir.yaw, 1.0, false);
+        fwd = d.fwd; str = d.str; rot = d.rot;
+        if (d.arrived) { this.routeIdx++; this.phaseTime = 0; }
       }
     } else if (this.phase === 'stage') {
       wantVac = false; flipTarget = 0;
       const sp = this.targetItem.item.body.translation();
       liftTarget = Math.min(315, Math.max(190, (sp.y + 0.14) * 1000));
-      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.34, sp.z + this.approachDir.z * 0.34, this.approachDir.yaw, 1.0, true);
+      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.34, sp.z + this.approachDir.z * 0.34, this.approachDir.yaw, 0.90, false);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) this._setPhase('align', `${this.targetBuild.label} — Aligning`);
     } else if (this.phase === 'align') {
       wantVac = false; flipTarget = 0;
       const sp = this.targetItem.item.body.translation();
-      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.65, true, true);
+      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.62, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
-      if (d.arrived) this._setPhase('lowerGrab', `${this.targetBuild.label} — Precision seal`);
+      if (d.arrived) this._setPhase('lowerGrab', `${this.targetBuild.label} — Sealing`);
     } else if (this.phase === 'lowerGrab') {
       const sp = this.targetItem.item.body.translation();
       const halfH = this.targetItem.kind === 'grail' ? 0.050 : 0.055;
@@ -263,22 +274,30 @@ export class PerfectRunController {
         } else {
           this._setPhase('liftClear', `${this.targetBuild.label} — Lifting`);
         }
-      } else if (this.phaseTime > 2.1) {
+      } else if (this.phaseTime > 2.2) {
         wantVac = false; this._setPhase('select', 'Missed seal — Retrying');
       }
     } else if (this.phase === 'liftClear') {
       wantVac = true; liftTarget = 315;
-      if (state.liftMm >= 295 || this.phaseTime > 1.2) this._setPhase('stageCarry', `${this.targetBuild.label} — Transit`);
-    } else if (this.phase === 'stageCarry') {
+      if (state.liftMm >= 295 || this.phaseTime > 1.2) {
+        this.route = this.targetBuild.toTarget || []; this.routeIdx = 0;
+        this._setPhase('routeToTarget', `${this.targetBuild.label} — Safe corridor transit`);
+      }
+    } else if (this.phase === 'routeToTarget') {
       wantVac = true; liftTarget = 315;
-      const pf = this.targetBuild.placeFrom;
-      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.36, this.targetBuild.z + pf.z * 0.36, Math.atan2(pf.z, -pf.x), 1.0, true);
-      fwd = d.fwd; str = d.str; rot = d.rot;
-      if (d.arrived) this._setPhase('carry', `${this.targetBuild.label} — Slide-in`);
+      if (this.routeIdx >= this.route.length) {
+        this._setPhase('carry', `${this.targetBuild.label} — Final slide-in`);
+      } else {
+        const wp = this.route[this.routeIdx];
+        const pf = this.targetBuild.placeFrom;
+        const d = this._driveCmd(state, wp[0], wp[1], Math.atan2(pf.z, -pf.x), 0.95, false);
+        fwd = d.fwd; str = d.str; rot = d.rot;
+        if (d.arrived) { this.routeIdx++; this.phaseTime = 0; }
+      }
     } else if (this.phase === 'carry') {
       wantVac = true; liftTarget = 315;
       const pf = this.targetBuild.placeFrom;
-      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.58, false, true);
+      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.55, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) {
         this._setPhase(this.targetBuild.kind === 'tower' ? 'flip' : 'lowerPlace',
@@ -289,9 +308,8 @@ export class PerfectRunController {
       if (state.flipDeg >= 89.0 || this.phaseTime > 1.2) this._setPhase('lowerPlace', `${this.targetBuild.label} — Placing upright`);
     } else if (this.phase === 'lowerPlace') {
       wantVac = true;
-      // Keep actively correcting X/Z/yaw while lowering so stacks align DEAD-CENTER with zero overhang!
       const pf = this.targetBuild.placeFrom;
-      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.35, false, true);
+      const d = this._driveCmd(state, this.targetBuild.x + pf.x * 0.205, this.targetBuild.z + pf.z * 0.205, Math.atan2(pf.z, -pf.x), 0.35, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') { flipTarget = 90; liftTarget = 114; }
@@ -303,14 +321,14 @@ export class PerfectRunController {
     } else if (this.phase === 'settlePause') {
       wantVac = false; fwd = 0; str = 0; rot = 0;
       flipTarget = this.targetBuild.kind === 'tower' ? 90 : 0; liftTarget = state.liftMm;
-      if (this.phaseTime > 0.20) this._setPhase('retreatBack', `Backing clear`);
+      if (this.phaseTime > 0.25) this._setPhase('retreatBack', 'Backing straight clear');
     } else if (this.phase === 'retreatBack') {
       wantVac = false; flipTarget = this.targetBuild.kind === 'tower' ? 90 : 0;
-      liftTarget = Math.min(310, state.liftMm + 22); fwd = -0.48;
-      if (this.phaseTime > 0.72) this._setPhase('retreatUnflip', 'Resetting plaque');
+      liftTarget = Math.min(310, state.liftMm + 22); fwd = -0.45;
+      if (this.phaseTime > 0.80) this._setPhase('retreatUnflip', 'Resetting plaque');
     } else if (this.phase === 'retreatUnflip') {
-      wantVac = false; fwd = -0.22; flipTarget = 0; liftTarget = 274;
-      if (state.flipDeg < 6 || this.phaseTime > 0.85) this._setPhase('select', 'Next task');
+      wantVac = false; fwd = -0.20; flipTarget = 0; liftTarget = 274;
+      if (state.flipDeg < 6 || this.phaseTime > 0.90) this._setPhase('select', 'Next task');
     }
 
     const liftDir = Math.abs(liftTarget - state.liftMm) > 2.0 ? Math.sign(liftTarget - state.liftMm) : 0;

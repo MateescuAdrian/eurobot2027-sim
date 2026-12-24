@@ -84,3 +84,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v9.4_no_balls
 - Disabled spawning of the 20 foam cannonballs temporarily per user request (_spawnBalls = false).
 - Restored Gate #2 target to official scoring zone (1.25, +0.60) so both 3-stone walls cleanly score +8 pts each.
+
+## v9.5_safe_corridors
+- Replaced flaky radial repulsion with explicit pre-routed open-corridor waypoints (toQuarry / toTarget) and reordered outer corner towers before inner center towers.
+- Verified every transit segment in Node: zero hits across the entire match.
