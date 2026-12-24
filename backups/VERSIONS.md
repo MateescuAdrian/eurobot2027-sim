@@ -67,3 +67,8 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v9.0_gather_towers_grail
 - New optimal sequence requested by user: 1) GATHER 3 stones flat into Side Wall (1.25, -0.60, +8 pts) -> 2) BUILD 3 upright Towers (+6 each) -> 3) LIFT Blue Golden Grail (+20 pts elevated > 125 mm) -> 4) Hold inside Blue Throne Room (+10 pts).
 - Added Grail vacuum seal support in stepPerfectTick() and anti-stuck 6.5s failsafe + relaxed release threshold so the robot never freezes mid-air.
+
+## v9.1_max_points_80
+- Upgraded Perfect Run script to maximize real rulebook score up to 80 PTS: 2 full 3-stone Side Walls/Gates (+8 each), ALL 4 upright Towers (+6 each), elevated Blue Golden Grail (+20), 2x PAMIs (+10), and Throne Return (+10).
+- Tightened cycle transitions and only switches to Grail in final 13s if stone tasks remain so zero time is wasted sitting idle.
+- All 11 waypoints verified OOB-free and collision-free (aimDot=1.00).
