@@ -1588,7 +1588,7 @@ async function init() {
     if (cmd.wantVac !== state.vacuumOn) toggleVacuum();
 
     const c = Math.cos(state.yaw), s = Math.sin(state.yaw);
-    state.rx = Math.max(-0.14, Math.min(1.35, state.rx + (state.vx * c + state.vz * s) * dt));
+    state.rx = Math.max(-0.14, Math.min(1.42, state.rx + (state.vx * c + state.vz * s) * dt));
     state.rz = Math.max(-0.85, Math.min(0.85, state.rz + (-state.vx * s + state.vz * c) * dt));
     state.yaw += state.omega * dt;
 

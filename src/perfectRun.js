@@ -5,21 +5,21 @@
 
 const OPTIMAL_RUN_SCRIPT = [
   // Phase 1: OFFICIAL EUROBOT 2027 GATE / DOOR (+23 pts!) on the BOTTOM side (1.25, +0.60)
-  // Moved to the opposite side (away from the Grail at z=-0.17!) for maximum working space!
-  { id: 'gp1', kind: 'tower', label: 'Gate #1 · Left Pillar (90°)',
+  // Pillars placed at the OUTER EDGES of the rectangle (1.095 & 1.405 -> 200mm clear archway!)
+  { id: 'gp1', kind: 'tower', label: 'Gate #1 · Left Edge Pillar (90°)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.145, z:  0.60 }, placeFrom: { x: 0, z: -1 },
-    toQuarry: [[1.145,  0.15], [0.75,  0.15]],
-    toTarget: [[0.75,   0.12], [1.145, 0.12]] },
-  { id: 'gp2', kind: 'tower', label: 'Gate #1 · Right Pillar (90°)',
+    target: { x: 1.095, z:  0.60 }, placeFrom: { x: 0, z: -1 },
+    toQuarry: [[1.095,  0.15], [0.75,  0.15]],
+    toTarget: [[0.75,   0.12], [1.095, 0.12]] },
+  { id: 'gp2', kind: 'tower', label: 'Gate #1 · Right Edge Pillar (90°)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.350, z:  0.60 }, placeFrom: { x: 0, z: -1 },
-    toQuarry: [[1.145,  0.10], [0.75,  0.10]],
-    toTarget: [[0.75,   0.10], [1.350, 0.10]] },
+    target: { x: 1.405, z:  0.60 }, placeFrom: { x: 0, z: -1 },
+    toQuarry: [[1.095,  0.10], [0.75,  0.10]],
+    toTarget: [[0.75,   0.10], [1.405, 0.10]] },
   { id: 'gl1', kind: 'lintel', label: 'Gate #1 · Lintel 180° (+20!)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
     target: { x: 1.250, z:  0.60 }, placeFrom: { x: 0, z: -1 },
-    toQuarry: [[1.350,  0.10], [0.75,  0.10]],
+    toQuarry: [[1.405,  0.10], [0.75,  0.10]],
     toTarget: [[0.75,   0.08], [1.250, 0.08]] },
 
   // Phase 2: Top Wall (1.25, -0.60) — 3 flat stones (+8)
@@ -109,7 +109,7 @@ export class PerfectRunController {
   }
 
   _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, tight = false) {
-    const cx = Math.max(-0.14, Math.min(1.35, tx));
+    const cx = Math.max(-0.14, Math.min(1.42, tx));
     const cz = Math.max(-0.85, Math.min(0.85, tz));
     const dx = cx - state.rx;
     const dz = cz - state.rz;

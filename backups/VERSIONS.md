@@ -113,3 +113,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v11.1_gate_bottom_side
 - Swapped Gate #1 (+23 pts, 180° inverted-plaque lintel) to the bottom side (1.25, +0.60) away from the Blue Golden Grail (z=-0.17) for maximum working clearance.
 - Moved flat 3-stone Wall #2 (+8 pts) to the top side (1.25, -0.60).
+
+## v11.2_wide_gate_pillars
+- Moved Gate #1 upright pillars out to the outer edges of the rectangular wall zone: gp1=(1.095, +0.60) and gp2=(1.405, +0.60) (200 mm clear archway gap), with the 320 mm lintel centered at (1.250, +0.60) resting solidly on both.
+- Raised X drive clamp from 1.35 -> 1.42 so the robot can actually reach gp2 flush.
