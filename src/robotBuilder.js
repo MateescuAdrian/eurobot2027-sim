@@ -425,7 +425,8 @@ export function createRealisticRobot(scene, opts = {}) {
     add(servoAsm, new THREE.CylinderGeometry(0.003, 0.003, 0.009, 14), brassMat, brkX - 0.003, 0, 0, 0, 0, Math.PI/2);
 
     const cMat = cfg.vacuumOn ? cupMatOn : cupMatOff;
-    for (const [cx, cz] of [[-0.056, 0.038],[0.056, 0.038],[-0.056, -0.038],[0.056, -0.038]]) {
+    // Compact 80 x 52 mm C-to-C span (outer 110 x 82 mm) so all 4 VASB30 Ø30mm cups seal cleanly on a 110mm stone face!
+    for (const [cx, cz] of [[-0.040, 0.026],[0.040, 0.026],[-0.040, -0.026],[0.040, -0.026]]) {
       plaqueParts.push(add(plaqueGroup, new THREE.CylinderGeometry(0.0036, 0.0036, T + 0.008, 12), brassMat, cx, 0.002, cz));
       // VASB30 1.5-fold bellows silicone suction cup profile
       const stem = add(plaqueGroup, new THREE.CylinderGeometry(cupR*0.42, cupR*0.46, cupH*0.24, 18), cMat, cx, -(T/2 + cupH*0.12), cz);
@@ -435,7 +436,7 @@ export function createRealisticRobot(scene, opts = {}) {
       plaqueParts.push(stem, b1, b2, lip); cupMeshes.push(stem, b1, b2, lip);
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(cx, T/2 + 0.005, cz),
-        new THREE.Vector3((cx - 0.048)*0.5, T/2 + 0.020, cz*0.5),
+        new THREE.Vector3((cx - 0.048)*0.5, T/2 + 0.018, cz*0.5),
         new THREE.Vector3(-0.048, T/2 + 0.008, 0)
       ]);
       const tm = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.0022, 6, false), hoseMat);

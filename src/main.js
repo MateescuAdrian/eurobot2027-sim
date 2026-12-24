@@ -827,6 +827,7 @@ async function init() {
         title: '02 · JXD VASB30 1.5-Fold Bellows Suction',
         rows: [
           ['Cup Model', `JXD VASB${state.cupDMm} (1.5× bellows silicone)`],
+          ['4-Cup Span (C-to-C)', '80 × 52 mm (outer 110 × 82 mm)'],
           ['Cup Height / Plate', `${state.cupHMm} mm cup · ${state.plateTMm.toFixed(1)} mm plaque`],
           ['Vacuum Pump', '370 Micro Diaphragm (3.7 / 6 / 12 V)'],
           ['Vacuum Pressure', `-${state.vacKpa} kPa (75% seal efficiency)`],

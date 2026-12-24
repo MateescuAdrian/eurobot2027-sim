@@ -53,3 +53,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v8.3_bulletproof_pathing
 - Zeroed release velocity when robot speed <= 0.04 m/s in src/main.js releaseCarried() so standing towers never receive micro-drift impulse.
 - Added wide-spacing build order (t0 -> t3 -> t2 -> t1 -> side wall), 0.42 m keep-out repulsion bubble, open courtyard lane routing (courtyardLane -> stageCarry -> carry), 0.30s dead-stop settlePause after release, and gentle straight-back retreat.
+
+## v8.4_optimal_script_compact_cups
+- Tightened 4x JXD VASB30 suction cup spacing from 112x76 mm C-to-C to 80x52 mm C-to-C (outer 110x82 mm) so all 4 Ø30mm bellows cups seal cleanly on a 110 mm stone face.
+- Replaced dynamic greedy search with pre-made shortest-path OPTIMAL_RUN_SCRIPT in src/perfectRun.js pairing closest quarry -> rampart pads with zero crossings (Towers #1-#4 -> 3-stone Side Wall -> PAMIs @ 85s -> Throne Return), still 100 0.000000e+00ro-cheat player physics.
