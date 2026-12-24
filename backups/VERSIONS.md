@@ -13,6 +13,8 @@ Every major version of `eurobot2027-sim` is backed up under `backups/`.
 | **v4.1** | `backups/v4.1_camera_physics_fix/` | 2026-12-23 | Fixed `scene.add().position` camera-under-world bug and stabilized Rapier3D chassis/plaque collisions with +4mm lift stop clearance. |
 | **v5.0** | `backups/v5.0_aaa_cpu_lobbies/` | 2026-12-23 | Full-screen 100vw AAA Game Home Screen (left-docked menu over live orbiting robot + floating arena motes, collapsible `⚙️ Tuning` drawer), 1v1 Autonomous CPU AI Opponents (Easy / Medium / Pro) that grab stones and build Towers, Public Online Lobbies (`#PUB1`–`#PUB3`) + Private Party codes, `3... 2... 1... GO!` countdown, and Victory/Defeat scorecard. |
 | **v6.0** | `backups/v6.0_smart_cpu_realistic_bot_clean_ui/` | 2026-12-23 | Anti-slop industrial pit-wall UI (zero emoji prefixes, zero neon gradients, sharp tactile mechanical buttons), upgraded 2-stage holonomic CPU AI that actually aligns, seals, lifts, stands upright Towers, and returns to Throne Room in endgame, and photo-faithful robot hardware (notched laser-cut acrylic deck, 10-wire DuPont harness, white CE sticker on NEMA 17, STOP decal on E-Stop, 2.4" TFT pin header, silver 18650 spring contacts). |
+| **v6.1** | `backups/v6.1_no_block_drift/` | 2026-12-23 | Fixed resting stone/Grail micro-drift ("wind") by spawning bodies asleep with 4 mm floor-clamp deadband. |
+| **v6.2** | `backups/v6.2_fair_pro_cpu/` | 2026-12-24 | Strictly locked CPU AI to its own half + neutral center quarries (never crosses to player's side to sabotage), added player-avoidance steering, full build plan (4 upright Towers + 3-stone Walls + Grail elevation onto Tower #0 on Medium/Pro + Throne Room endgame return). |
 
 ## How to Restore Any Version
 

@@ -1022,7 +1022,7 @@ async function init() {
 
     // Step Autonomous CPU Opponent!
     if (cpuBot) {
-      cpuBot.step(dt, stones, state.carried ? state.carried.item : null, arcadeCoins, state.mode, state.timeLeft);
+      cpuBot.step(dt, stones, state.carried ? state.carried.item : null, arcadeCoins, state.mode, state.timeLeft, grails, { x: state.rx, z: state.rz });
     }
 
     // Vacuum Pickup for Stones & Grails
@@ -1126,7 +1126,8 @@ async function init() {
       st.mesh.position.set(t.x, t.y, t.z); st.mesh.quaternion.set(r.x, r.y, r.z, r.w);
     }
     for (const gr of grails) {
-      if (!(state.carried && state.carried.item === gr) && !gr.body.isSleeping()) {
+      const heldGrail = (state.carried && state.carried.item === gr) || (cpuBot && cpuBot.carried && cpuBot.carried.item === gr);
+      if (!heldGrail && !gr.body.isSleeping()) {
         const t = gr.body.translation(), lv = gr.body.linvel();
         if (t.y < 0.046) { gr.body.setTranslation({ x: t.x, y: 0.050, z: t.z }, false); if (lv.y < 0) gr.body.setLinvel({ x: lv.x*0.8, y: 0, z: lv.z*0.8 }, false); }
       }
