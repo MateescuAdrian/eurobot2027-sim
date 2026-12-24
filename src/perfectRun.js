@@ -235,14 +235,17 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'lowerPlace') {
       wantVac = true;
+      fwd = 0; str = 0; rot = 0;
+      const settled = Math.hypot(state.vx, state.vz) < 0.025 && Math.abs(state.omega) < 0.05;
       if (this.targetBuild.kind === 'tower') {
         flipTarget = 90;
-        liftTarget = 114; // Gentle drop onto pad
+        liftTarget = 116; // Hold right above table until fully settled
       } else {
         flipTarget = 0;
         liftTarget = Math.min(310, 44 + (this.targetBuild.layer || 0) * 114);
       }
-      if (Math.abs(state.liftMm - liftTarget) < 10 || this.phaseTime > 1.8) {
+      const angleOk = this.targetBuild.kind !== 'tower' || state.flipDeg >= 89.0;
+      if ((Math.abs(state.liftMm - liftTarget) < 8 && settled && angleOk) || this.phaseTime > 2.2) {
         wantVac = false;
         this.targetBuild.done = true;
         this.completedTasks.push(this.targetBuild.label);

@@ -46,3 +46,6 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
   1. Keep-out repulsion bubble around all completed towers & walls so it routes cleanly around them.
   2. Courtyard staging point (stageCarry) before final straight slide-in onto build pads.
   3. Backs straight clear (retreatBack) BEFORE unflipping the 154 mm plaque (retreatUnflip), and moved Wall #1 to clear side wall (1.25, -0.60).
+
+## v8.2_gentle_settle
+- Waits for robot velocity < 0.025 m/s, angular vel < 0.05 rad/s, and flipDeg >= 89.0 before releasing upright tower stones so zero residual drift tips tall towers over.
