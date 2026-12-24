@@ -20,16 +20,16 @@ const OPTIMAL_RUN_SCRIPT = [
     quarry: { x: 0.75, z: -0.925 }, approach: { x: 0, z:  1 },
     target: { x: 1.25, z: -0.60 },  placeFrom: { x: 0, z: 1 } },
 
-  // Phase 2: Side Wall / Gate #2 at (1.18, +0.34) — COMPLETELY CLEAR of the 10 blue foam balls at z=0.62..0.67!
+  // Phase 2: Side Wall / Gate #2 at official spot (1.25, +0.60) — balls removed in v9.4 so full +8 wall bonus!
   { id: 'w2a', kind: 'wall', layer: 0, label: 'Gate #2 (Bot) 1/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
   { id: 'w2b', kind: 'wall', layer: 1, label: 'Gate #2 (Bot) 2/3',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
   { id: 'w2c', kind: 'wall', layer: 2, label: 'Gate #2 (Bot) 3/3 (+8)',
     quarry: { x: 0.75, z:  0.925 }, approach: { x: 0, z: -1 },
-    target: { x: 1.18, z:  0.34 },  placeFrom: { x: 0, z: -1 } },
+    target: { x: 1.25, z:  0.60 },  placeFrom: { x: 0, z: -1 } },
 
   // Phase 3: ALL 4 Upright Towers (+6 each = +24)
   { id: 't1', kind: 'tower', label: 'Tower #1 (Upper Center · +6)',

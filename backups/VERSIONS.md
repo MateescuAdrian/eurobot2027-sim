@@ -80,3 +80,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v9.3_balls_fix_deadcenter
 - Fixed root cause of scattered bottom wall w2a-w2c: (1.25, +0.60) sat directly on top of the 10 blue foam balls (z=0.62..0.67). Moved Gate #2 to clear spot (1.18, +0.34).
 - Fixed w1c overhang: lowerPlace now actively corrects X/Z/yaw with tight=true while lowering and waits for d.arrived && settled before releasing.
+
+## v9.4_no_balls
+- Disabled spawning of the 20 foam cannonballs temporarily per user request (_spawnBalls = false).
+- Restored Gate #2 target to official scoring zone (1.25, +0.60) so both 3-stone walls cleanly score +8 pts each.

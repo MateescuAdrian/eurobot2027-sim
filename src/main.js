@@ -400,18 +400,22 @@ async function init() {
       pamis.push({ ...pc, vis, body, wpIdx: 0, done: false });
     }
 
-    const ballGeo = new THREE.SphereGeometry(0.0225, 18, 14);
-    const blueBallMat = new THREE.MeshStandardMaterial({ color: 0x1d63dc, roughness: 0.78 });
-    const yelBallMat  = new THREE.MeshStandardMaterial({ color: 0xf4c524, roughness: 0.78 });
-    for (let i = 0; i < 10; i++) {
-      for (const isBlue of [true, false]) {
-        const bx = isBlue ? (1.36 - (i%5)*0.052) : (-1.36 + (i%5)*0.052);
-        const bz = 0.62 + Math.floor(i/5)*0.052;
-        const mesh = new THREE.Mesh(ballGeo, isBlue ? blueBallMat : yelBallMat);
-        mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
-        const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(bx, 0.024, bz).setLinearDamping(0.6).setAngularDamping(0.6));
-        world.createCollider(RAPIER.ColliderDesc.ball(0.0225).setMass(0.015).setFriction(0.5).setRestitution(0.45), body);
-        balls.push({ mesh, body });
+    // Foam cannonballs temporarily disabled per user request (v9.4)
+    const _spawnBalls = false;
+    if (_spawnBalls) {
+      const ballGeo = new THREE.SphereGeometry(0.0225, 18, 14);
+      const blueBallMat = new THREE.MeshStandardMaterial({ color: 0x1d63dc, roughness: 0.78 });
+      const yelBallMat  = new THREE.MeshStandardMaterial({ color: 0xf4c524, roughness: 0.78 });
+      for (let i = 0; i < 10; i++) {
+        for (const isBlue of [true, false]) {
+          const bx = isBlue ? (1.36 - (i%5)*0.052) : (-1.36 + (i%5)*0.052);
+          const bz = 0.62 + Math.floor(i/5)*0.052;
+          const mesh = new THREE.Mesh(ballGeo, isBlue ? blueBallMat : yelBallMat);
+          mesh.castShadow = true; mesh.receiveShadow = true; scene.add(mesh);
+          const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(bx, 0.024, bz).setLinearDamping(0.6).setAngularDamping(0.6));
+          world.createCollider(RAPIER.ColliderDesc.ball(0.0225).setMass(0.015).setFriction(0.5).setRestitution(0.45), body);
+          balls.push({ mesh, body });
+        }
       }
     }
 
