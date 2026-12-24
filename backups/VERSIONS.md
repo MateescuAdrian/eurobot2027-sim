@@ -57,3 +57,6 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v8.4_optimal_script_compact_cups
 - Tightened 4x JXD VASB30 suction cup spacing from 112x76 mm C-to-C to 80x52 mm C-to-C (outer 110x82 mm) so all 4 Ø30mm bellows cups seal cleanly on a 110 mm stone face.
 - Replaced dynamic greedy search with pre-made shortest-path OPTIMAL_RUN_SCRIPT in src/perfectRun.js pairing closest quarry -> rampart pads with zero crossings (Towers #1-#4 -> 3-stone Side Wall -> PAMIs @ 85s -> Throne Return), still 100 0.000000e+00ro-cheat player physics.
+
+## v8.5_verified_script
+- Fixed inverted Z approach signs in OPTIMAL_RUN_SCRIPT (top wall z=-0.925 now approached from inside table z=+1, bottom wall z=+0.925 approached from z=-1) and mathematically verified every waypoint is inside table bounds with exact plaque aim dot=1.00.
