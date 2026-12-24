@@ -63,3 +63,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 
 ## v8.6_verified_zero_collision
 - Reoriented s1/s2/w1-w3 placeFrom vectors into open courtyard (pf=[0,1] / [0,-1]) and moved wall picks to quarry (0.25, -0.925). Node verifier passed ALL WAYPOINTS VERIFIED OK (zero OOB, zero collisions, aimDot=1.00 on all 7 steps).
+
+## v9.0_gather_towers_grail
+- New optimal sequence requested by user: 1) GATHER 3 stones flat into Side Wall (1.25, -0.60, +8 pts) -> 2) BUILD 3 upright Towers (+6 each) -> 3) LIFT Blue Golden Grail (+20 pts elevated > 125 mm) -> 4) Hold inside Blue Throne Room (+10 pts).
+- Added Grail vacuum seal support in stepPerfectTick() and anti-stuck 6.5s failsafe + relaxed release threshold so the robot never freezes mid-air.

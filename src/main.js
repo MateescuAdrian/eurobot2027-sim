@@ -489,7 +489,7 @@ async function init() {
     const myEv = evaluateTeamScore('blue');
     const inThrone = Math.abs(state.rx - RAMPART_ZONES.blue.throne.x) < RAMPART_ZONES.blue.throne.hx &&
                      Math.abs(state.rz - RAMPART_ZONES.blue.throne.z) < RAMPART_ZONES.blue.throne.hz;
-    const totalPts = Math.max(0, myEv.liveTotal + (state.timeLeft <= 0 && inThrone ? 10 : 0));
+    const totalPts = Math.max(0, myEv.liveTotal + (myEv.grailPts > 0 ? 5 : 0) + (state.timeLeft <= 0 && inThrone ? 10 : 0));
     cl.textContent = `${state.timeLeft.toFixed(1)}s`;
     document.getElementById('prScore').textContent = `${totalPts} PTS`;
     const curSpd = Math.hypot(state.vx, state.vz);
@@ -1559,7 +1559,7 @@ async function init() {
   function stepPerfectTick(dt, now) {
     state.timeLeft = Math.max(0, state.timeLeft - dt);
     if (state.timeLeft <= 15.0 && !state.pamisLaunched) state.pamisLaunched = true;
-    const cmd = perfectRun.step(dt, state, stones);
+    const cmd = perfectRun.step(dt, state, stones, grails);
 
     // Apply EXACT same player drive speed, accel, lift speed, flip speed & vacuum seal logic!
     const acc = Math.min(1, 14 * dt);
@@ -1615,29 +1615,37 @@ async function init() {
     plaqueBody.setNextKinematicTranslation({ x: plCenter.x, y: plCenter.y, z: plCenter.z });
     plaqueBody.setNextKinematicRotation({ x: pWorld.quat.x, y: pWorld.quat.y, z: pWorld.quat.z, w: pWorld.quat.w });
 
-    // Real 4-cup VASB30 vacuum seal logic (ZERO snap-grab!)
+    // Real 4-cup VASB30 vacuum seal logic for BOTH stones & Golden Grails (ZERO snap-grab!)
     const tel = updateTelemetry();
     const objWeightN = (state.massG / 1000) * 9.81;
     state.sealCandidate = null;
     if (state.carried) {
       if (!state.vacuumOn || tel.fVacN < objWeightN * 1.05) releaseCarried();
       else {
-        const halfH = 0.055;
+        const halfH = state.carried.kind === 'grail' ? 0.050 : 0.055;
         const stQuat = pWorld.quat.clone().multiply(state.carried.relQuat);
-        const minCenterY = orientedBoxHalfHeight(stQuat, 0.16, 0.055, 0.055) + 0.002;
+        const minCenterY = state.carried.kind === 'grail' ? 0.052 : orientedBoxHalfHeight(stQuat, 0.16, 0.055, 0.055) + 0.002;
         const targetPos = pWorld.tipPos.clone().addScaledVector(pWorld.normal, halfH);
         targetPos.y = Math.max(minCenterY, targetPos.y);
         state.carried.item.body.setNextKinematicTranslation({ x: targetPos.x, y: targetPos.y, z: targetPos.z });
         state.carried.item.body.setNextKinematicRotation({ x: stQuat.x, y: stQuat.y, z: stQuat.z, w: stQuat.w });
       }
     } else {
-      let bestDist = 0.052;
+      let bestDist = 0.056;
       stones.forEach((st, idx) => {
         const p = st.body.translation();
         const horiz = Math.hypot(pWorld.tipPos.x - p.x, pWorld.tipPos.z - p.z);
         const topDist = Math.abs(pWorld.tipPos.y - (p.y + 0.055));
         if (horiz < 0.15 && topDist < bestDist && pWorld.normal.y < -0.65) {
           bestDist = topDist; state.sealCandidate = { kind: 'stone', idx, item: st };
+        }
+      });
+      grails.forEach((gr, idx) => {
+        const p = gr.body.translation();
+        const horiz = Math.hypot(pWorld.tipPos.x - p.x, pWorld.tipPos.z - p.z);
+        const topDist = Math.abs(pWorld.tipPos.y - (p.y + 0.050));
+        if (horiz < 0.10 && topDist < bestDist && pWorld.normal.y < -0.65) {
+          bestDist = topDist; state.sealCandidate = { kind: 'grail', idx, item: gr };
         }
       });
       if (state.vacuumOn && state.sealCandidate && tel.fVacN >= objWeightN * 1.05) {
