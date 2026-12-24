@@ -2,9 +2,8 @@
 // STRICT NO-CHEAT GUARANTEE:
 // - NEVER modifies Rapier bodies directly (no setTranslation, no setRotation, no snap-grab, no snap-place).
 // - Outputs ONLY human-equivalent robot commands: { fwd, str, rot, liftDir, flipDir, wantVac }.
-// - Uses the exact same player speed (0.54 m/s), acceleration, uDelta lift (155 mm/s),
-//   rail limits (0-322 mm), flip speed (140 deg/s), and real VASB30 4-cup vacuum seal check.
-// - Stays strictly inside Blue's own half (X >= -0.14 m).
+// - Uses real-world obstacle avoidance around its own built Towers/Walls, open-courtyard routing,
+//   and backs straight clear BEFORE unflipping the plaque so it never knocks down its own builds!
 
 export class PerfectRunController {
   constructor(zones) {
@@ -19,20 +18,22 @@ export class PerfectRunController {
     this.phase = 'select';
     this.phaseTime = 0;
     this.taskLabel = 'Idle — press Start Run';
-    this.targetItem = null; // { kind: 'stone'|'grail', item }
+    this.targetItem = null;
     this.targetBuild = null;
     this.approachDir = { x: 1, z: 0, yaw: Math.PI };
     this.buildIdx = 0;
     this.completedTasks = [];
+    // Build order engineered so we NEVER drive across or bump already-standing towers!
+    // Uses side wall (zones.walls[1] at 1.25, -0.60) instead of middle wall (0.65, 0) which is tight between Towers #1 & #2.
     this.plan = [
-      { id: 't0', kind: 'tower', label: 'Tower #1 (Upright)', x: this.zones.towers[0].x, z: this.zones.towers[0].z, done: false },
-      { id: 't1', kind: 'tower', label: 'Tower #2 (Upright)', x: this.zones.towers[1].x, z: this.zones.towers[1].z, done: false },
-      { id: 't2', kind: 'tower', label: 'Tower #3 (Upright)', x: this.zones.towers[2].x, z: this.zones.towers[2].z, done: false },
-      { id: 't3', kind: 'tower', label: 'Tower #4 (Upright)', x: this.zones.towers[3].x, z: this.zones.towers[3].z, done: false },
-      { id: 'w0', kind: 'wall',  label: 'Wall #1 Stone 1/3',  x: this.zones.walls[0].x,  z: this.zones.walls[0].z, layer: 0, done: false },
-      { id: 'w1', kind: 'wall',  label: 'Wall #1 Stone 2/3',  x: this.zones.walls[0].x,  z: this.zones.walls[0].z, layer: 1, done: false },
-      { id: 'w2', kind: 'wall',  label: 'Wall #1 Stone 3/3',  x: this.zones.walls[0].x,  z: this.zones.walls[0].z, layer: 2, done: false },
-      { id: 'th', kind: 'throne', label: 'Throne Return (+10)', x: this.zones.throne.x, z: this.zones.throne.z, done: false }
+      { id: 't0', kind: 'tower',  label: 'Tower #1 (Upper Front)',  x: this.zones.towers[0].x, z: this.zones.towers[0].z, done: false },
+      { id: 't1', kind: 'tower',  label: 'Tower #2 (Lower Front)',  x: this.zones.towers[1].x, z: this.zones.towers[1].z, done: false },
+      { id: 't2', kind: 'tower',  label: 'Tower #3 (Upper Corner)', x: this.zones.towers[2].x, z: this.zones.towers[2].z, done: false },
+      { id: 't3', kind: 'tower',  label: 'Tower #4 (Lower Corner)', x: this.zones.towers[3].x, z: this.zones.towers[3].z, done: false },
+      { id: 'w0', kind: 'wall',   label: 'Side Wall Stone 1/3',     x: this.zones.walls[1].x,  z: this.zones.walls[1].z, layer: 0, done: false },
+      { id: 'w1', kind: 'wall',   label: 'Side Wall Stone 2/3',     x: this.zones.walls[1].x,  z: this.zones.walls[1].z, layer: 1, done: false },
+      { id: 'w2', kind: 'wall',   label: 'Side Wall Stone 3/3',     x: this.zones.walls[1].x,  z: this.zones.walls[1].z, layer: 2, done: false },
+      { id: 'th', kind: 'throne', label: 'Throne Return (+10)',     x: this.zones.throne.x,    z: this.zones.throne.z, done: false }
     ];
     this.stats = {
       teleports: 0,
@@ -51,21 +52,38 @@ export class PerfectRunController {
   }
 
   // Convert desired world position & yaw into robot-local { fwd, str, rot } in [-1, 1]
-  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0) {
+  // Includes real-world keep-out repulsion around all COMPLETED towers & walls!
+  _driveCmd(state, tx, tz, desiredYaw, speedCap = 1.0, avoidBuilt = true) {
     const cx = Math.max(-0.14, Math.min(1.35, tx)); // Strictly own half (X >= -0.14)
     const cz = Math.max(-0.85, Math.min(0.85, tz));
-    const dx = cx - state.rx;
-    const dz = cz - state.rz;
+    let dx = cx - state.rx;
+    let dz = cz - state.rz;
     const dist = Math.hypot(dx, dz);
+
+    // Repel smoothly away from any already-built tower or wall so we never bump or knock them down!
+    if (avoidBuilt && dist > 0.08) {
+      for (const b of this.plan) {
+        if (!b.done || b.kind === 'throne') continue;
+        // Skip repulsion if this obstacle IS the current layer target (e.g. stacking Wall 2/3 on Wall 1/3)
+        if (this.targetBuild && Math.hypot(b.x - this.targetBuild.x, b.z - this.targetBuild.z) < 0.05) continue;
+        const ox = state.rx - b.x;
+        const oz = state.rz - b.z;
+        const od = Math.hypot(ox, oz);
+        const keepOut = b.kind === 'tower' ? 0.34 : 0.36;
+        if (od < keepOut && od > 0.01) {
+          const push = ((keepOut - od) / keepOut) * 0.95;
+          dx += (ox / od) * push;
+          dz += (oz / od) * push;
+        }
+      }
+    }
 
     const c = Math.cos(state.yaw);
     const s = Math.sin(state.yaw);
-    // Invert world velocity mapping:
-    // wx = vx*c + vz*s, wz = -vx*s + vz*c, with fwd -> vx, -str -> vz
     const localVx = dx * c - dz * s;
     const localVz = dx * s + dz * c;
 
-    const gain = Math.min(1.0, Math.max(0.18, dist * 4.5)) * speedCap;
+    const gain = Math.min(1.0, Math.max(0.16, dist * 4.5)) * speedCap;
     const norm = Math.max(1e-4, Math.hypot(localVx, localVz));
     const fwd = dist > 0.008 ? (localVx / norm) * gain : 0;
     const str = dist > 0.008 ? (-localVz / norm) * gain : 0;
@@ -84,9 +102,9 @@ export class PerfectRunController {
       const p = st.body.translation();
       // Only pick stones strictly on Blue's own half or neutral center
       if (p.x < -0.05) continue;
-      // Skip stones already in our build zones
-      const inTower = this.zones.towers.some(t => Math.hypot(p.x - t.x, p.z - t.z) < 0.17);
-      const inWall  = this.zones.walls.some(w => Math.abs(p.x - w.x) < w.hx + 0.06 && Math.abs(p.z - w.z) < w.hz + 0.06);
+      // Skip stones already placed in any tower or wall zone
+      const inTower = this.zones.towers.some(t => Math.hypot(p.x - t.x, p.z - t.z) < 0.22);
+      const inWall  = this.zones.walls.some(w => Math.abs(p.x - w.x) < w.hx + 0.09 && Math.abs(p.z - w.z) < w.hz + 0.09);
       if (inTower || inWall) continue;
       // Prefer topmost quarry stones closest to robot
       const score = Math.hypot(p.x - state.rx, p.z - state.rz) - p.y * 2.5;
@@ -109,13 +127,13 @@ export class PerfectRunController {
     if (state.carried && !this.stats.wasCarried) this.stats.realSeals++;
     this.stats.wasCarried = !!state.carried;
 
-    // Endgame return to Blue Throne Room in the last 9.0 seconds
-    if (state.timeLeft <= 9.0 && !state.carried && this.phase !== 'returnThrone') {
-      this._setPhase('returnThrone', 'Endgame: Returning to Throne Room (+10)');
+    // Endgame return to Blue Throne Room in the last 9.5 seconds
+    if (state.timeLeft <= 9.5 && !state.carried && this.phase !== 'returnThrone') {
+      this._setPhase('returnThrone', 'Endgame: Returning carefully to Throne Room (+10)');
     }
 
     // Timeout safety if a real physics bump delayed pickup/drop
-    if (this.phaseTime > 8.5 && this.phase !== 'returnThrone') {
+    if (this.phaseTime > 9.0 && this.phase !== 'returnThrone') {
       this.targetItem = null;
       this._setPhase('select', 'Re-planning next quarry stone');
     }
@@ -125,12 +143,12 @@ export class PerfectRunController {
     if (this.phase === 'returnThrone') {
       wantVac = false;
       flipTarget = 0;
-      liftTarget = 160;
-      const d = this._driveCmd(state, this.zones.throne.x, this.zones.throne.z, Math.PI, 1.0);
+      liftTarget = 220;
+      const d = this._driveCmd(state, this.zones.throne.x, this.zones.throne.z, Math.PI, 0.90, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) {
         this.plan[this.plan.length - 1].done = true;
-        this.taskLabel = 'Parked in Throne Room (+10) — Holding';
+        this.taskLabel = 'Parked safely in Throne Room (+10) — Holding';
       }
     } else if (this.phase === 'select') {
       wantVac = false;
@@ -152,12 +170,11 @@ export class PerfectRunController {
       wantVac = false;
       flipTarget = 0;
       const sp = this.targetItem.item.body.translation();
-      // Always approach from Blue's side or inward from top/bottom border
       let dirX = 1, dirZ = 0;
       if (Math.abs(sp.z) > 0.72) { dirX = 0; dirZ = sp.z > 0 ? -1 : 1; }
       const yaw = Math.atan2(dirZ, -dirX);
-      liftTarget = Math.min(310, Math.max(185, (sp.y + 0.145) * 1000));
-      const d = this._driveCmd(state, sp.x + dirX * 0.34, sp.z + dirZ * 0.34, yaw, 1.0);
+      liftTarget = Math.min(310, Math.max(195, (sp.y + 0.145) * 1000));
+      const d = this._driveCmd(state, sp.x + dirX * 0.34, sp.z + dirZ * 0.34, yaw, 0.95, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) {
         this.approachDir = { x: dirX, z: dirZ, yaw };
@@ -167,7 +184,7 @@ export class PerfectRunController {
       wantVac = false;
       flipTarget = 0;
       const sp = this.targetItem.item.body.translation();
-      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.70);
+      const d = this._driveCmd(state, sp.x + this.approachDir.x * 0.205, sp.z + this.approachDir.z * 0.205, this.approachDir.yaw, 0.65, true);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) this._setPhase('lowerGrab', `Lowering plaque for real vacuum seal`);
     } else if (this.phase === 'lowerGrab') {
@@ -175,7 +192,6 @@ export class PerfectRunController {
       const targetMm = Math.max(0, (sp.y + 0.055 + (state.cupHMm + state.plateTMm / 2) / 1000 - 0.076) * 1000);
       liftTarget = targetMm;
       wantVac = (this.phaseTime > 0.22);
-      // Real vacuum seal check: wait until the ACTUAL physics loop sets state.carried!
       if (state.carried) {
         this._setPhase('liftClear', `Seal locked — Lifting stone`);
       } else if (this.phaseTime > 2.6) {
@@ -184,14 +200,27 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'liftClear') {
       wantVac = true;
-      liftTarget = 290;
-      if (state.liftMm >= 270 || this.phaseTime > 1.4) {
-        this._setPhase('carry', `Carrying to ${this.targetBuild.label}`);
+      liftTarget = 310;
+      if (state.liftMm >= 292 || this.phaseTime > 1.5) {
+        this._setPhase('stageCarry', `Routing via clear courtyard for ${this.targetBuild.label}`);
+      }
+    } else if (this.phase === 'stageCarry') {
+      // Stage in front of target build pad along the approach axis BEFORE final slide-in!
+      wantVac = true;
+      liftTarget = 310;
+      const approachX = this.targetBuild.kind === 'wall' ? this.targetBuild.x - 0.42 : this.targetBuild.x + 0.42;
+      const approachYaw = this.targetBuild.kind === 'wall' ? 0 : Math.PI;
+      const d = this._driveCmd(state, approachX, this.targetBuild.z, approachYaw, 0.90, true);
+      fwd = d.fwd; str = d.str; rot = d.rot;
+      if (d.arrived) {
+        this._setPhase('carry', `Sliding into ${this.targetBuild.label}`);
       }
     } else if (this.phase === 'carry') {
       wantVac = true;
-      liftTarget = 290;
-      const d = this._driveCmd(state, this.targetBuild.x + 0.205, this.targetBuild.z, Math.PI, 1.0);
+      liftTarget = 310;
+      const goalX = this.targetBuild.kind === 'wall' ? this.targetBuild.x - 0.205 : this.targetBuild.x + 0.205;
+      const goalYaw = this.targetBuild.kind === 'wall' ? 0 : Math.PI;
+      const d = this._driveCmd(state, goalX, this.targetBuild.z, goalYaw, 0.65, false);
       fwd = d.fwd; str = d.str; rot = d.rot;
       if (d.arrived) {
         this._setPhase(this.targetBuild.kind === 'tower' ? 'flip' : 'lowerPlace',
@@ -199,34 +228,43 @@ export class PerfectRunController {
       }
     } else if (this.phase === 'flip') {
       wantVac = true;
-      liftTarget = 285;
+      liftTarget = 290;
       flipTarget = 90;
       if (state.flipDeg >= 88.5) {
-        this._setPhase('lowerPlace', `Setting upright stone for ${this.targetBuild.label}`);
+        this._setPhase('lowerPlace', `Setting upright stone gently for ${this.targetBuild.label}`);
       }
     } else if (this.phase === 'lowerPlace') {
       wantVac = true;
       if (this.targetBuild.kind === 'tower') {
         flipTarget = 90;
-        liftTarget = 112; // Upright stone rests smoothly on table under real gravity!
+        liftTarget = 114; // Gentle drop onto pad
       } else {
         flipTarget = 0;
-        liftTarget = Math.min(310, 42 + (this.targetBuild.layer || 0) * 114);
+        liftTarget = Math.min(310, 44 + (this.targetBuild.layer || 0) * 114);
       }
-      if (Math.abs(state.liftMm - liftTarget) < 12 || this.phaseTime > 1.8) {
-        // Real gravity release (zero snapping!)
+      if (Math.abs(state.liftMm - liftTarget) < 10 || this.phaseTime > 1.8) {
         wantVac = false;
         this.targetBuild.done = true;
         this.completedTasks.push(this.targetBuild.label);
         this.buildIdx++;
-        this._setPhase('retreat', `Released! Backing clear of ${this.targetBuild.label}`);
+        // CRITICAL: Lift clear & back straight out BEFORE unflipping so the 154 mm plaque never swats the tower!
+        this._setPhase('retreatBack', `Released! Backing straight clear of ${this.targetBuild.label}`);
       }
-    } else if (this.phase === 'retreat') {
+    } else if (this.phase === 'retreatBack') {
       wantVac = false;
-      fwd = -0.52;
+      // Hold flip angle steady while lifting slightly & backing straight away!
+      flipTarget = this.targetBuild.kind === 'tower' ? 90 : 0;
+      liftTarget = Math.min(310, state.liftMm + 30);
+      fwd = -0.58;
+      if (this.phaseTime > 0.85) {
+        this._setPhase('retreatUnflip', `Clear! Resetting plaque horizontal`);
+      }
+    } else if (this.phase === 'retreatUnflip') {
+      wantVac = false;
+      fwd = -0.22;
       flipTarget = 0;
-      liftTarget = 250;
-      if (this.phaseTime > 0.72) {
+      liftTarget = 274;
+      if (state.flipDeg < 6 || this.phaseTime > 1.1) {
         this._setPhase('select', 'Selecting next own-half stone');
       }
     }

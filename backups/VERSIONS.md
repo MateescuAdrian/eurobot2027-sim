@@ -40,3 +40,9 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 - Added dedicated Perfect Run tab (`Perfect`) with a strictly zero-cheat autonomous controller (`src/perfectRun.js`).
 - Zero snaps/teleports: outputs only human-equivalent drive/lift/flip/vacuum commands fed through the exact same player speed (0.54 m/s), acceleration, uDelta rail limits (0-322 mm), flip speed (140 deg/s), real VASB30 4-cup vacuum seal check, and real gravity release.
 - Includes 1x/2x/4x fixed-substep playback, live mission plan checklist, and live zero-cheat verification telemetry.
+
+## v8.1_safe_pathing
+- Fixed Perfect Run knocking down its own built towers/walls with 3 pure no-cheat robotics path-planning upgrades in src/perfectRun.js:
+  1. Keep-out repulsion bubble around all completed towers & walls so it routes cleanly around them.
+  2. Courtyard staging point (stageCarry) before final straight slide-in onto build pads.
+  3. Backs straight clear (retreatBack) BEFORE unflipping the 154 mm plaque (retreatUnflip), and moved Wall #1 to clear side wall (1.25, -0.60).
