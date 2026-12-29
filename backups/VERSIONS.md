@@ -121,3 +121,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v11.3_gate_stable_release
 - In v11.2 live check, BOTH outer Gate pillars stood upright and the 180° inverted plaque carried the lintel right across them! The lintel toppled during retraction because cups dragged sideways while backing out.
 - In v11.3, settlePause now drops the inverted plaque straight down 45 mm inside the archway (0.55 s) BEFORE backing straight out with str=0, rot=0, fwd=-0.35.
+
+## v11.4_mp_score_sync_gate_towers
+- Fixed multiplayer score sync: Host now broadcasts authoritative blue/yellow scores + full evaluation breakdowns (bEv/yEv) on every world snapshot and sends an explicit ended:true final snapshot at 0.0s so Guest HUD, Grail badge, and End-of-Match breakdown always match Host.
+- Gate/Door scoring now also counts both upright pillars as full Towers (+6 pts each = +1 stone + +5 tower bonus), making a complete Gate worth +33 pts total (+20 Gate bonus + 12 for 2 Towers + 1 lintel).

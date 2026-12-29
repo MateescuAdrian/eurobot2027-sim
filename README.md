@@ -63,7 +63,8 @@ Switch between AZERTY and QWERTY anytime inside the in-game **TUNING** drawer.
 | :--- | :---: |
 | Stone in Rampart | `+1` |
 | Upright Tower (flipped `90°`) | `+5` bonus (`+6` total with stone) |
-| 3-Stone Flat Wall / Gate | `+5` bonus (`+8` total with 3 stones) |
+| 3-Stone Flat Wall | `+5` bonus (`+8` total with 3 stones) |
+| Gate / Door (`2` upright pillars + `1` lintel) | `+20` bonus + `2` Towers (`+6` ea) + lintel (`+1`) = **`+33` total** |
 | Golden Grail in Courtyard | `+5` |
 | Golden Grail Elevated (`> 125 mm`) | `+20` (`+5` safe + `+15` elevated) |
 | Each PAMI in Enemy Moat (launches at `85 s`) | `+5` (`+10` for 2) |

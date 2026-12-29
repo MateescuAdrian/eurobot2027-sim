@@ -624,7 +624,31 @@ async function init() {
     },
     onWorldSnapshot(snap) {
       if (party.isHost) return;
-      state.timeLeft = snap.t; state.blueScore = snap.bs; state.yellowScore = snap.ys; state.pamisLaunched = !!snap.pl;
+      if (typeof snap.t === 'number') state.timeLeft = snap.t;
+      if (typeof snap.bs === 'number') state.blueScore = snap.bs;
+      if (typeof snap.ys === 'number') state.yellowScore = snap.ys;
+      state.pamisLaunched = !!snap.pl;
+
+      // Sync authoritative scoreboard & Grail badge immediately on every snapshot!
+      document.getElementById('hudBlue').textContent = state.blueScore;
+      document.getElementById('hudYellow').textContent = state.yellowScore;
+      const myS = state.team === 'blue' ? state.blueScore : state.yellowScore;
+      document.getElementById('hudHi').textContent = Math.max(state.hiScore, myS);
+      if (snap.bEv && snap.yEv) {
+        const myEv = state.team === 'blue' ? snap.bEv : snap.yEv;
+        const bGrail = document.getElementById('bGrail');
+        if (bGrail && myEv.grailStatus) {
+          bGrail.textContent = myEv.grailStatus;
+          bGrail.className = myEv.grailPts >= 20 ? 'badge ok' : (myEv.grailPts > 0 ? 'badge warn' : 'badge err');
+        }
+      }
+
+      if (snap.ended && state.phase === 'playing') {
+        state.timeLeft = 0;
+        finishMatch(snap);
+        return;
+      }
+
       if (snap.st && snap.st.length === stones.length) {
         for (let i = 0; i < stones.length; i++) {
           if (state.carried && state.carried.kind === 'stone' && state.carried.idx === i) continue;
@@ -699,8 +723,13 @@ async function init() {
     for (const t of towerHit) towers += t;
     for (let idx = 0; idx < z.walls.length; idx++) {
       // Official Eurobot 2027 Rule: Gate/Door = 2 vertical pillars + 1 horizontal lintel on top (+20 bonus!)
-      if (wallUprights[idx] >= 2 && wallLintels[idx] >= 1) gatesBuilt++;
-      else if (wallCounts[idx] >= 3) wallsBuilt++;
+      // Both upright pillars in a Gate also count as full Towers (+6 pts each = +1 stone + +5 tower bonus)!
+      if (wallUprights[idx] >= 2 && wallLintels[idx] >= 1) {
+        gatesBuilt++;
+        towers += 2;
+      } else if (wallCounts[idx] >= 3) {
+        wallsBuilt++;
+      }
     }
 
     const gr = grails.find(g => g.team === team);
@@ -993,18 +1022,33 @@ async function init() {
     sfx.beep(false);
   }
 
-  function finishMatch() {
+  function finishMatch(hostSnap = null) {
     state.phase = 'ended';
     sfx.stopContinuous(); sfx.buzzer();
     phasePill.style.display = 'none';
-    const myEv = evaluateTeamScore(state.team);
+    const localMyEv = evaluateTeamScore(state.team);
     const oppTeam = state.team === 'blue' ? 'yellow' : 'blue';
-    const oppEv = evaluateTeamScore(oppTeam);
+    const localOppEv = evaluateTeamScore(oppTeam);
     const z = RAMPART_ZONES[state.team];
     const inThrone = Math.abs(state.rx - z.throne.x) < z.throne.hx && Math.abs(state.rz - z.throne.z) < z.throne.hz;
     const returnPts = inThrone ? 10 : 0;
-    const myTotal = Math.max(0, myEv.stonesInRampart + myEv.towers*5 + myEv.wallsBuilt*5 + myEv.gatesBuilt*20 + myEv.grailPts + myEv.pamiPts + returnPts + state.arcadeScore);
-    const oppTotal = Math.max(0, oppEv.stonesInRampart + oppEv.towers*5 + oppEv.wallsBuilt*5 + oppEv.gatesBuilt*20 + oppEv.grailPts + oppEv.pamiPts);
+
+    // In multiplayer, host computes & broadcasts authoritative final scores so both players always match!
+    const myEv = (hostSnap && (state.team === 'blue' ? hostSnap.bEv : hostSnap.yEv)) || localMyEv;
+    const oppEv = (hostSnap && (state.team === 'blue' ? hostSnap.yEv : hostSnap.bEv)) || localOppEv;
+    const myTotal = hostSnap
+      ? (state.team === 'blue' ? hostSnap.bs : hostSnap.ys)
+      : Math.max(0, myEv.stonesInRampart + myEv.towers*5 + myEv.wallsBuilt*5 + myEv.gatesBuilt*20 + myEv.grailPts + myEv.pamiPts + returnPts + state.arcadeScore);
+    const oppTotal = hostSnap
+      ? (state.team === 'blue' ? hostSnap.ys : hostSnap.bs)
+      : Math.max(0, oppEv.stonesInRampart + oppEv.towers*5 + oppEv.wallsBuilt*5 + oppEv.gatesBuilt*20 + oppEv.grailPts + oppEv.pamiPts);
+
+    if (party.isHost && party.isMultiplayer()) {
+      const bEv = evaluateTeamScore('blue'), yEv = evaluateTeamScore('yellow');
+      const bFinal = state.team === 'blue' ? myTotal : oppTotal;
+      const yFinal = state.team === 'yellow' ? myTotal : oppTotal;
+      party.sendWorldSnapshot({ t: 0, bs: bFinal, ys: yFinal, pl: state.pamisLaunched ? 1 : 0, ended: true, bEv, yEv });
+    }
 
     const resEl = document.getElementById('endResult');
     if (cpuBot || party.isMultiplayer()) {
@@ -1539,8 +1583,12 @@ async function init() {
     }
     if (party.isHost && party.isMultiplayer() && now - lastWorldSend > 60) {
       lastWorldSend = now;
+      const bEv = evaluateTeamScore('blue'), yEv = evaluateTeamScore('yellow');
+      state.blueScore = Math.max(0, bEv.liveTotal);
+      state.yellowScore = Math.max(0, yEv.liveTotal);
       party.sendWorldSnapshot({
         t: +state.timeLeft.toFixed(2), bs: state.blueScore, ys: state.yellowScore, pl: state.pamisLaunched ? 1 : 0,
+        bEv, yEv,
         st: stones.map(s => { const p = s.body.translation(), r = s.body.rotation(); return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)]; }),
         gr: grails.map(g => { const p = g.body.translation(), r = g.body.rotation(); return [+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3), +r.x.toFixed(3), +r.y.toFixed(3), +r.z.toFixed(3), +r.w.toFixed(3)]; }),
         pm: pamis.map(pm => [+pm.x.toFixed(3), +pm.z.toFixed(3), +pm.yaw.toFixed(3)])
