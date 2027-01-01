@@ -125,3 +125,7 @@ cp backups/v1.0_initial_rapier3d/src/main.js ./src/
 ## v11.4_mp_score_sync_gate_towers
 - Fixed multiplayer score sync: Host now broadcasts authoritative blue/yellow scores + full evaluation breakdowns (bEv/yEv) on every world snapshot and sends an explicit ended:true final snapshot at 0.0s so Guest HUD, Grail badge, and End-of-Match breakdown always match Host.
 - Gate/Door scoring now also counts both upright pillars as full Towers (+6 pts each = +1 stone + +5 tower bonus), making a complete Gate worth +33 pts total (+20 Gate bonus + 12 for 2 Towers + 1 lintel).
+
+## v12.0_controller_35cm
+- Added full Gamepad / Controller support (src/gamepad.js: Xbox/DualSense/Switch Pro, analog sticks, triggers/bumpers Z lift, X/Y or D-pad flip, A vacuum + dual-rumble haptics, B reset, Start pause, Select camera) + live Controller badge in HUD.
+- Enforced strict 35.0 cm (350 mm) maximum robot height across all 3 apps (eurobot2027-sim, camelot2027-aaa, camelot2027-native): LIFT_RAIL_MAX_MM=252 mm (76 base + 252 stroke + 22 carriage top = 350 mm exact), 295 mm chrome rods, top bracket centered at 343 mm (top 350 mm exact).

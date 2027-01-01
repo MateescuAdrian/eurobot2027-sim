@@ -7,6 +7,7 @@ import { PartyManager } from './multiplayer.js';
 import { createRealisticRobot, createPamiVisuals, SERVOS } from './robotBuilder.js';
 import { CpuOpponent } from './cpuAI.js';
 import { PerfectRunController } from './perfectRun.js';
+import { GamepadInput } from './gamepad.js';
 
 // ============================================================
 // CAMELOT 2027 v8.0 — Zero-Cheat Perfect Run, Realistic Height
@@ -54,11 +55,12 @@ const RAMPART_ZONES = {
 
 const HI_KEY = 'eurobot2027_v5_hi_score';
 const sfx = new SoundEngine();
+const gamepad = new GamepadInput();
 
 // Physical µDelta 1st Gen & Eurobot Junior 2027 Height Limits
 const LIFT_BASE_Y = 0.076;            // Carriage center Y at Z=0 mm (resting on bottom bracket)
-const LIFT_RAIL_MAX_MM = 322;       // Exact real µDelta 1st gen rail stroke (390 mm chrome rods)
-const EUROBOT_START_MAX_MM = 350;   // Eurobot Junior max starting robot height limit
+const LIFT_RAIL_MAX_MM = 252;       // Exact 350 mm (35 cm) MAX robot height (76 + 252 + 22 = 350 mm!)
+const EUROBOT_START_MAX_MM = 350;   // Eurobot Junior max robot height limit (35 cm)
 const PLAQUE_HALF_SPAN_M = 0.077;   // 154 mm plaque half-span (sweeps downward when flipped 90°)
 
 function computePlaqueDropM(plateTMm, cupHMm, flipDeg) {
@@ -1337,17 +1339,41 @@ async function init() {
     if (state.demo) stepDemo(dt);
     else {
       const k = state.keys, p = state.pad, az = state.keyLayout === 'AZERTY';
-      const fwd = (k[az?'z':'w'] || k['arrowup']    || p.fwd   ? 1 : 0) - (k['s'] || k['arrowdown']  || p.back  ? 1 : 0);
-      const str = (k[az?'q':'a'] || k['arrowleft']  || p.left  ? 1 : 0) - (k['d'] || k['arrowright'] || p.right ? 1 : 0);
-      const rot = (k[az?'a':'q'] || p.rotL ? 1 : 0) - (k['e'] || p.rotR ? 1 : 0);
+      const gp = gamepad.poll();
+      const bCtrl = document.getElementById('bCtrl');
+      if (bCtrl) {
+        bCtrl.textContent = gp.connected ? gp.label.toUpperCase() : 'NO PAD';
+        bCtrl.className = gp.connected ? 'badge ok' : 'badge warn';
+      }
+      if (gp.vacPressed) { toggleVacuum(); gamepad.rumble(0.4, 0.3, 80); }
+      if (gp.pausePressed) {
+        state.phase = 'paused'; sfx.stopContinuous(); pauseOv.classList.remove('hidden'); return;
+      }
+      if (gp.camPressed) {
+        state.camMode = state.camMode === 'follow' ? 'chase' : (state.camMode === 'chase' ? 'free' : 'follow');
+      }
+      if (gp.resetPressed) placeRobotAtStart();
+
+      const kbFwd = (k[az?'z':'w'] || k['arrowup']    || p.fwd   ? 1 : 0) - (k['s'] || k['arrowdown']  || p.back  ? 1 : 0);
+      const kbStr = (k[az?'q':'a'] || k['arrowleft']  || p.left  ? 1 : 0) - (k['d'] || k['arrowright'] || p.right ? 1 : 0);
+      const kbRot = (k[az?'a':'q'] || p.rotL ? 1 : 0) - (k['e'] || p.rotR ? 1 : 0);
+      const fwd = Math.max(-1, Math.min(1, kbFwd + (gp.connected ? gp.fwd : 0)));
+      const str = Math.max(-1, Math.min(1, kbStr + (gp.connected ? -gp.str : 0)));
+      const rot = Math.max(-1, Math.min(1, kbRot + (gp.connected ? -gp.rot : 0)));
       const acc = Math.min(1, 14 * dt);
       state.vx    += (fwd * 0.54 * speedMult - state.vx) * acc;
       state.vz    += (-str * 0.54 * speedMult - state.vz) * acc;
       state.omega += (rot * 2.25 - state.omega) * acc;
-      if (k['r']) { state.liftMm  = Math.min(LIFT_RAIL_MAX_MM, state.liftMm + 155 * dt); sfx.stepClick(); }
-      if (k['f']) { state.liftMm  = Math.max(0,                state.liftMm - 155 * dt); sfx.stepClick(); }
-      if (k['t']) { state.flipDeg = Math.min(180, state.flipDeg + 140 * dt); sfx.servoZip(); }
-      if (k['g']) { state.flipDeg = Math.max(0,   state.flipDeg - 140 * dt); sfx.servoZip(); }
+      const liftIn = (k['r'] ? 1 : 0) - (k['f'] ? 1 : 0) + (gp.connected ? gp.liftDelta : 0);
+      const flipIn = (k['t'] ? 1 : 0) - (k['g'] ? 1 : 0) + (gp.connected ? gp.flipDelta : 0);
+      if (Math.abs(liftIn) > 0.05) {
+        state.liftMm = Math.max(0, Math.min(LIFT_RAIL_MAX_MM, state.liftMm + liftIn * 155 * dt));
+        sfx.stepClick();
+      }
+      if (Math.abs(flipIn) > 0.05) {
+        state.flipDeg = Math.max(0, Math.min(180, state.flipDeg + flipIn * 140 * dt));
+        sfx.servoZip();
+      }
       syncUI();
     }
     sfx.setDriveSpeed(Math.hypot(state.vx, state.vz) / 0.6);
